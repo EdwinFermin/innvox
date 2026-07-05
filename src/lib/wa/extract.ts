@@ -49,7 +49,9 @@ const REPORT_RECEIPT_TOOL: Anthropic.Tool = {
         description:
           "Transaction amount as a decimal number. Dominican receipts use the 1,450.00 format (comma = thousands, dot = decimals). Never guess.",
       },
-      currency: { type: ["string", "null"], enum: ["DOP", "USD", null] },
+      // Nullable enum must use anyOf under strict tool use — Anthropic rejects
+      // enum combined with a ["string","null"] union type.
+      currency: { anyOf: [{ type: "string", enum: ["DOP", "USD"] }, { type: "null" }] },
       date: {
         type: ["string", "null"],
         description: "Transaction date in ISO 8601 (YYYY-MM-DD). Dominican receipts use DD/MM/YYYY unless labeled otherwise.",
