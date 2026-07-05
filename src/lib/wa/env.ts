@@ -58,7 +58,7 @@ export function getWaEnv(): WaEnv {
 
   return {
     anthropicApiKey: process.env.ANTHROPIC_API_KEY!,
-    anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5",
+    anthropicModel: process.env.WA_ANTHROPIC_MODEL ?? "claude-sonnet-5",
     twilioAccountSid: process.env.TWILIO_ACCOUNT_SID!,
     twilioAuthToken: process.env.TWILIO_AUTH_TOKEN!,
     twilioWaFrom: process.env.TWILIO_WA_FROM!,

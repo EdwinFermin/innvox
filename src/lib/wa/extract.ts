@@ -5,8 +5,10 @@ import { extractionSchema, patchSchema, type Extraction, type Patch } from "./ty
 
 /**
  * Vision extraction of Dominican bank receipts via forced, strict tool use.
- * The model is pinned via ANTHROPIC_MODEL (claude-sonnet-5 — this generation
- * has no date-suffixed snapshot; the ID is exact, not a floating alias).
+ * The model is pinned via WA_ANTHROPIC_MODEL (claude-sonnet-5 — this generation
+ * has no date-suffixed snapshot; the ID is exact, not a floating alias). It is
+ * a dedicated var so the bot's model is independent of ANTHROPIC_MODEL, which
+ * the expense-receipts feature also reads.
  */
 
 let client: Anthropic | null = null;
