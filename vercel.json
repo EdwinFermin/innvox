@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/wa/reconcile", "schedule": "0 11 * * *" },
+    { "path": "/api/wa/retry-notify", "schedule": "15 11 * * *" }
+  ]
+}

@@ -14,6 +14,31 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+export type WaReceiptStatus =
+  | "received"
+  | "stored"
+  | "extracted"
+  | "unclassified"
+  | "registered"
+  | "rejected_duplicate_image"
+  | "rejected_not_receipt"
+  | "rejected_illegible"
+  | "extraction_failed_transient"
+  | "extraction_failed"
+  | "registration_failed"
+  | "correcting"
+  | "deleted"
+  | "superseded";
+
+export type WaOutboundKind =
+  | "summary"
+  | "unclassified_notice"
+  | "dupe_notice"
+  | "error_notice"
+  | "correction_ack"
+  | "clarification_request"
+  | "help";
+
 export interface Database {
   public: {
     Tables: {
@@ -936,6 +961,165 @@ export interface Database {
         };
         Relationships: [];
       };
+      wa_inbound_messages: {
+        Row: {
+          id: string;
+          twilio_message_sid: string;
+          from_phone: string;
+          message_type: "image" | "text" | "other";
+          body: string | null;
+          replied_to_sid: string | null;
+          received_at: string;
+        };
+        Insert: {
+          id?: string;
+          twilio_message_sid: string;
+          from_phone: string;
+          message_type: "image" | "text" | "other";
+          body?: string | null;
+          replied_to_sid?: string | null;
+          received_at?: string;
+        };
+        Update: {
+          id?: string;
+          twilio_message_sid?: string;
+          from_phone?: string;
+          message_type?: "image" | "text" | "other";
+          body?: string | null;
+          replied_to_sid?: string | null;
+          received_at?: string;
+        };
+        Relationships: [];
+      };
+      wa_receipts: {
+        Row: {
+          id: string;
+          inbound_message_id: string;
+          twilio_message_sid: string;
+          sender_phone: string;
+          status: WaReceiptStatus;
+          image_storage_path: string | null;
+          image_phash: string | null;
+          extraction: Json | null;
+          classification: "income" | "expense" | "transfer" | null;
+          matched_account_id: string | null;
+          matched_dest_account_id: string | null;
+          income_id: string | null;
+          expense_id: string | null;
+          transfer_out_tx_id: string | null;
+          business_dupe_of: string | null;
+          error_detail: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          inbound_message_id: string;
+          twilio_message_sid: string;
+          sender_phone: string;
+          status?: WaReceiptStatus;
+          image_storage_path?: string | null;
+          image_phash?: string | null;
+          extraction?: Json | null;
+          classification?: "income" | "expense" | "transfer" | null;
+          matched_account_id?: string | null;
+          matched_dest_account_id?: string | null;
+          income_id?: string | null;
+          expense_id?: string | null;
+          transfer_out_tx_id?: string | null;
+          business_dupe_of?: string | null;
+          error_detail?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          inbound_message_id?: string;
+          twilio_message_sid?: string;
+          sender_phone?: string;
+          status?: WaReceiptStatus;
+          image_storage_path?: string | null;
+          image_phash?: string | null;
+          extraction?: Json | null;
+          classification?: "income" | "expense" | "transfer" | null;
+          matched_account_id?: string | null;
+          matched_dest_account_id?: string | null;
+          income_id?: string | null;
+          expense_id?: string | null;
+          transfer_out_tx_id?: string | null;
+          business_dupe_of?: string | null;
+          error_detail?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      wa_outbound_messages: {
+        Row: {
+          id: string;
+          receipt_id: string | null;
+          twilio_message_sid: string;
+          to_phone: string;
+          kind: WaOutboundKind;
+          used_template: boolean;
+          body: string | null;
+          sent_at: string;
+        };
+        Insert: {
+          id?: string;
+          receipt_id?: string | null;
+          twilio_message_sid: string;
+          to_phone: string;
+          kind: WaOutboundKind;
+          used_template?: boolean;
+          body?: string | null;
+          sent_at?: string;
+        };
+        Update: {
+          id?: string;
+          receipt_id?: string | null;
+          twilio_message_sid?: string;
+          to_phone?: string;
+          kind?: WaOutboundKind;
+          used_template?: boolean;
+          body?: string | null;
+          sent_at?: string;
+        };
+        Relationships: [];
+      };
+      wa_corrections: {
+        Row: {
+          id: string;
+          receipt_id: string;
+          inbound_message_id: string;
+          patch: Json;
+          status: "applied" | "rejected" | "awaiting_confirmation" | "expired";
+          clarification_outbound_id: string | null;
+          detail: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          receipt_id: string;
+          inbound_message_id: string;
+          patch: Json;
+          status?: "applied" | "rejected" | "awaiting_confirmation" | "expired";
+          clarification_outbound_id?: string | null;
+          detail?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          receipt_id?: string;
+          inbound_message_id?: string;
+          patch?: Json;
+          status?: "applied" | "rejected" | "awaiting_confirmation" | "expired";
+          clarification_outbound_id?: string | null;
+          detail?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -985,7 +1169,7 @@ export interface Database {
           p_dest_account_id: string;
           p_amount: number;
           p_description: string | null;
-          p_created_by: string;
+          p_created_by: string | null;
           p_lbtr_fee?: number;
           p_transfer_tax?: number;
         };
@@ -1118,6 +1302,45 @@ export interface Database {
           duplicate_count: number;
           adjustment_transaction_id: string | null;
           final_balance: number;
+        }[];
+      };
+      wa_register_movement: {
+        Args: {
+          p_receipt_id: string;
+          p_kind: "income" | "expense" | "transfer";
+          p_branch_id?: string | null;
+          p_type_id?: string | null;
+          p_amount?: number | null;
+          p_description?: string | null;
+          p_date?: string | null;
+          p_bank_account_id?: string | null;
+          p_dest_account_id?: string | null;
+          p_created_by?: string | null;
+          p_phash_threshold?: number;
+        };
+        Returns: {
+          result: "registered" | "duplicate_image" | "stale_status";
+          movement_id: string | null;
+          movement_friendly_id: string | null;
+          dupe_of_receipt_id: string | null;
+        }[];
+      };
+      wa_replace_movement: {
+        Args: {
+          p_receipt_id: string;
+          p_kind: "income" | "expense";
+          p_movement_id: string;
+          p_branch_id: string;
+          p_type_id: string;
+          p_amount: number;
+          p_description: string | null;
+          p_date: string;
+          p_bank_account_id: string;
+          p_created_by?: string | null;
+        };
+        Returns: {
+          movement_id: string;
+          movement_friendly_id: string;
         }[];
       };
     };
