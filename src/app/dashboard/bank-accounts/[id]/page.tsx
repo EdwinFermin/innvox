@@ -13,7 +13,7 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpDown, MoreHorizontal, Printer, Search, Wallet } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -64,7 +64,6 @@ import { TransferFundsDialog } from "@/app/dashboard/bank-accounts/components/tr
 import { AdjustBalanceDialog } from "@/app/dashboard/bank-accounts/components/adjust-balance-dialog";
 import { WithdrawFundsDialog } from "@/app/dashboard/bank-accounts/components/withdraw-funds-dialog";
 import { TransactionDetailDialog } from "@/app/dashboard/bank-accounts/components/transaction-detail-dialog";
-import { BankStatementSyncDialog } from "@/app/dashboard/bank-accounts/components/bank-statement-sync-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -361,7 +360,6 @@ const getColumns = (
 export default function BankAccountDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const accountId = params.id;
   const { user } = useAuthStore();
   const allowedBranchIds = user?.type === "USER" ? user?.branch_ids : undefined;
@@ -385,7 +383,6 @@ export default function BankAccountDetailPage() {
     data: transactions,
     isLoading: isLoadingTransactions,
     error: transactionsError,
-    refetch,
   } = useBankTransactions(user?.id || "", accountId, { enabled: !!account });
 
   const branchNameById = React.useMemo(
@@ -667,16 +664,6 @@ export default function BankAccountDetailPage() {
         <Button variant="outline" className="rounded-2xl" onClick={() => setWithdrawOpen(true)}>
           Retirar
         </Button>
-        {account.account_type === "bank" ? (
-          <BankStatementSyncDialog
-            account={account}
-            onSynced={() => {
-              void refetch();
-              void queryClient.invalidateQueries({ queryKey: ["bankAccount", accountId] });
-              void queryClient.invalidateQueries({ queryKey: ["bankAccounts"] });
-            }}
-          />
-        ) : null}
           </>
         ) : null}
         <Button variant="outline" className="rounded-2xl" onClick={() => setPrintDialogOpen(true)}>
