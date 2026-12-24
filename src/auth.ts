@@ -72,14 +72,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
+        // Having a Supabase account is not enough: only people an admin added
+        // to the users table may enter.
+        if (!profile) return null;
+
         const branchIds = branchRows?.map((r) => r.branch_id) ?? [];
 
         return {
           id: uid,
           email,
-          name: profile?.name ?? email.split("@")[0] ?? "Usuario",
-          image: profile?.avatar ?? "",
-          role: profile?.type === "ADMIN" ? "ADMIN" : profile?.type === "ACCOUNTANT" ? "ACCOUNTANT" : "USER",
+          name: profile.name ?? email.split("@")[0] ?? "Usuario",
+          image: profile.avatar ?? "",
+          role: profile.type === "ADMIN" ? "ADMIN" : profile.type === "ACCOUNTANT" ? "ACCOUNTANT" : "USER",
           branchIds,
         };
       },
