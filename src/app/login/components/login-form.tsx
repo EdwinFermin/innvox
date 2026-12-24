@@ -45,7 +45,9 @@ export function LoginForm({
         return;
       }
 
-      router.push("/dashboard");
+      const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+      const isLocalPath = !!callbackUrl && callbackUrl.startsWith("/") && !/^\/[\/\\]/.test(callbackUrl);
+      router.push(isLocalPath ? callbackUrl : "/dashboard");
       router.refresh();
     } catch {
       setError("Ocurrió un error inesperado. Intenta de nuevo.");

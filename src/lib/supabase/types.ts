@@ -1033,6 +1033,129 @@ export interface Database {
         };
         Relationships: [];
       };
+      oauth_clients: {
+        Row: {
+          id: string;
+          client_name: string | null;
+          redirect_uris: string[];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_name?: string | null;
+          redirect_uris: string[];
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_name?: string | null;
+          redirect_uris?: string[];
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      oauth_codes: {
+        Row: {
+          code_hash: string;
+          client_id: string;
+          user_id: string;
+          redirect_uri: string;
+          code_challenge: string;
+          expires_at: string;
+          used_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          code_hash: string;
+          client_id: string;
+          user_id: string;
+          redirect_uri: string;
+          code_challenge: string;
+          expires_at: string;
+          used_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          code_hash?: string;
+          client_id?: string;
+          user_id?: string;
+          redirect_uri?: string;
+          code_challenge?: string;
+          expires_at?: string;
+          used_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      oauth_tokens: {
+        Row: {
+          id: string;
+          client_id: string;
+          user_id: string;
+          access_hash: string;
+          refresh_hash: string;
+          access_expires_at: string;
+          refresh_expires_at: string;
+          created_at: string;
+          last_used_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          user_id: string;
+          access_hash: string;
+          refresh_hash: string;
+          access_expires_at: string;
+          refresh_expires_at: string;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          user_id?: string;
+          access_hash?: string;
+          refresh_hash?: string;
+          access_expires_at?: string;
+          refresh_expires_at?: string;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Relationships: [];
+      };
+      mcp_confirmations: {
+        Row: {
+          id: string;
+          user_id: string;
+          tool: string;
+          args: Json;
+          expires_at: string;
+          used_at: string | null;
+          error: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          tool: string;
+          args: Json;
+          expires_at: string;
+          used_at?: string | null;
+          error?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          tool?: string;
+          args?: Json;
+          expires_at?: string;
+          used_at?: string | null;
+          error?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
