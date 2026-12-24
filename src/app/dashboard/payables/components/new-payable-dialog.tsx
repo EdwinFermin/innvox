@@ -40,9 +40,11 @@ interface NewPayableDialogProps {
    *  instance can be triggered from both the header and the in-table action. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Pass `null` to render no trigger. */
+  trigger?: React.ReactNode;
 }
 
-export function NewPayableDialog({ open, onOpenChange }: NewPayableDialogProps) {
+export function NewPayableDialog({ open, onOpenChange, trigger }: NewPayableDialogProps) {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { data: branches } = useBranches(
@@ -66,6 +68,13 @@ export function NewPayableDialog({ open, onOpenChange }: NewPayableDialogProps) 
       due_date: getTodayDateKey(),
     },
   });
+
+  // Branch users usually have a single branch: never make them pick it.
+  React.useEffect(() => {
+    if (open && branches.length === 1) {
+      setValue("branch_id", branches[0].id, { shouldValidate: true });
+    }
+  }, [branches, open, setValue]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: NewPayableValues) => {
@@ -100,14 +109,16 @@ export function NewPayableDialog({ open, onOpenChange }: NewPayableDialogProps) 
       description="Registra una obligación pendiente y deja trazado su vencimiento, estado y referencia operativa."
       contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
       trigger={
-        <Button
-          variant="default"
-          className="w-full rounded-2xl sm:w-auto"
-          onClick={() => reset({ status: "pendiente", branch_id: branches.length === 1 ? branches[0].id : "", due_date: getTodayDateKey() })}
-        >
-          <PlusCircle className="mr-1" />
-          Nueva cuenta por pagar
-        </Button>
+        trigger !== undefined ? trigger : (
+          <Button
+            variant="default"
+            className="w-full rounded-2xl sm:w-auto"
+            onClick={() => reset({ status: "pendiente", branch_id: branches.length === 1 ? branches[0].id : "", due_date: getTodayDateKey() })}
+          >
+            <PlusCircle className="mr-1" />
+            Nueva cuenta por pagar
+          </Button>
+        )
       }
       onSubmit={onSubmit}
       isSubmitting={isPending}

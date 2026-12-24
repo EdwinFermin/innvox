@@ -51,7 +51,10 @@ interface NewIncomeDialogProps {
   openOnMount?: boolean;
   mode?: IncomeDialogMode;
   initialData?: Income;
+  /** Pass `null` to render no trigger, when the open state is controlled. */
   trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function NewIncomeDialog({
@@ -59,8 +62,12 @@ export function NewIncomeDialog({
   mode = "create",
   initialData,
   trigger,
+  open: controlledOpen,
+  onOpenChange,
 }: NewIncomeDialogProps = {}) {
-  const [open, setOpen] = React.useState(false);
+  const [internalOpen, setInternalOpen] = React.useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { data: branches } = useBranches(
@@ -157,7 +164,7 @@ export function NewIncomeDialog({
       reset();
       setOpen(true);
     }
-  }, [openOnMount, reset]);
+  }, [openOnMount, reset, setOpen]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -195,7 +202,7 @@ export function NewIncomeDialog({
       }
       contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
       trigger={
-        trigger ?? (
+        trigger !== undefined ? trigger : (
           <Button variant="default" className="w-full rounded-2xl sm:w-auto" onClick={() => reset()}>
             <PlusCircle className="mr-1" />
             Nuevo ingreso

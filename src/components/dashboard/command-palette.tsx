@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
 import {
-  BanknoteArrowUp,
-  BanknoteArrowDown,
   CalendarDays,
   CircleUser,
   LogOut,
@@ -32,6 +30,10 @@ import {
   filterNavForRole,
   type NavRole,
 } from "@/components/ui/app-sidebar";
+import {
+  openQuickAction,
+  useQuickActions,
+} from "@/components/dashboard/quick-actions";
 import { useAuthStore } from "@/store/auth";
 import { can } from "@/lib/auth/can";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -127,6 +129,7 @@ export function CommandPalette() {
   const router = useRouter();
   const { user } = useAuthStore();
   const { theme, setTheme } = useTheme();
+  const quickActions = useQuickActions();
 
   // Mirror AppSidebar's role derivation exactly so the palette's "Ir a" group
   // shows the same role-gated routes the sidebar does.
@@ -181,6 +184,28 @@ export function CommandPalette() {
       <CommandList>
         <CommandEmpty>Sin resultados</CommandEmpty>
 
+        <CommandGroup heading="Acciones rápidas">
+          {quickActions.map((action) => (
+            <CommandItem
+              key={action.id}
+              value={action.label}
+              onSelect={() => {
+                setOpen(false);
+                openQuickAction(action.id);
+              }}
+            >
+              <action.icon />
+              {action.label}
+            </CommandItem>
+          ))}
+          <CommandItem onSelect={() => go("/dashboard/reports/cuadre-del-dia")}>
+            <CalendarDays />
+            Cuadre del día
+          </CommandItem>
+        </CommandGroup>
+
+        <CommandSeparator />
+
         <CommandGroup heading="Ir a">
           {navEntries.map((entry) => (
             <CommandItem
@@ -192,27 +217,6 @@ export function CommandPalette() {
               {entry.title}
             </CommandItem>
           ))}
-        </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup heading="Acciones rápidas">
-          <CommandItem
-            onSelect={() => go("/dashboard/transactions/incomes?new=1")}
-          >
-            <BanknoteArrowUp />
-            Nuevo ingreso
-          </CommandItem>
-          <CommandItem
-            onSelect={() => go("/dashboard/transactions/expenses?new=1")}
-          >
-            <BanknoteArrowDown />
-            Nuevo gasto
-          </CommandItem>
-          <CommandItem onSelect={() => go("/dashboard/reports/cuadre-del-dia")}>
-            <CalendarDays />
-            Cuadre del día
-          </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />

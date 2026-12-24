@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { can } from "@/lib/auth/can";
@@ -147,32 +146,18 @@ export function DashboardHero() {
         aria-labelledby="cash-heading"
         className="grid gap-8 rounded-2xl bg-brand-deep p-6 text-white lg:grid-cols-2 lg:gap-12 lg:p-8"
       >
-        <div className="flex flex-col justify-between gap-8">
-          <div>
-            <h2 id="cash-heading" className="text-sm text-white/80">
-              Efectivo disponible
-            </h2>
-            <div className="mt-2 break-words text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
-              {formatMoney(balances.DOP)}
+        <div>
+          <h2 id="cash-heading" className="text-sm text-white/80">
+            Efectivo disponible
+          </h2>
+          <div className="mt-2 break-words text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+            {formatMoney(balances.DOP)}
+          </div>
+          {hasUsdAccounts ? (
+            <div className="mt-2 text-2xl font-semibold tabular-nums text-white/90">
+              {formatMoney(balances.USD, "USD")}
             </div>
-            {hasUsdAccounts ? (
-              <div className="mt-2 text-2xl font-semibold tabular-nums text-white/90">
-                {formatMoney(balances.USD, "USD")}
-              </div>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild className="bg-white text-brand-deep hover:bg-white/90">
-              <Link href="/dashboard/transactions/incomes?new=1">Registrar ingreso</Link>
-            </Button>
-            <Button
-              asChild
-              variant="ghost"
-              className="border border-white/30 text-white hover:bg-white/10 hover:text-white dark:hover:bg-white/10"
-            >
-              <Link href="/dashboard/transactions/expenses?new=1">Registrar gasto</Link>
-            </Button>
-          </div>
+          ) : null}
         </div>
 
         <div>

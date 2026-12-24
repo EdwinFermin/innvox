@@ -66,11 +66,23 @@ export function FormDialog({
   footer,
   children,
 }: FormDialogProps) {
+  const openerRef = React.useRef<Element | null>(null);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent
         className={cn("dashboard-dialog-content", contentClassName)}
+        // Radix only returns focus to a DialogTrigger; dialogs opened from
+        // elsewhere would leave keyboard users at the top of the page.
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(event) => {
+          if (trigger || !(openerRef.current instanceof HTMLElement)) return;
+          event.preventDefault();
+          openerRef.current.focus();
+        }}
       >
         <DialogHeader className="dashboard-dialog-header">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

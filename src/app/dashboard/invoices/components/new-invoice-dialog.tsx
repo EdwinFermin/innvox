@@ -37,9 +37,20 @@ interface NewInvoiceDialogProps {
   onSuccess: (payload: { invoice: Invoice | null; mode: DialogMode }) => void;
   invoice?: Invoice | null;
   onEditDone?: () => void;
+  /** Pass `null` to render no trigger, when the open state is controlled. */
+  trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceDialogProps) {
+export function NewInvoiceDialog({
+  onSuccess,
+  invoice,
+  onEditDone,
+  trigger,
+  open: controlledOpen,
+  onOpenChange,
+}: NewInvoiceDialogProps) {
   const buildDefaultValues = React.useCallback(
     (): NewInvoiceFormValues => ({
       client: "",
@@ -72,7 +83,9 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
   });
 
   const watchedAmount = useWatch({ control, name: "amount" });
-  const [open, setOpen] = React.useState(false);
+  const [internalOpen, setInternalOpen] = React.useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const isEditMode = Boolean(invoice);
   const lastInvoiceIdRef = React.useRef<string | null>(null);
 
@@ -127,13 +140,13 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
     }
 
     reset(buildDefaultValues());
-  }, [invoice, reset, buildDefaultValues]);
+  }, [invoice, reset, buildDefaultValues, setOpen]);
 
   const handleClose = React.useCallback(() => {
     reset(buildDefaultValues());
     setOpen(false);
     if (invoice) onEditDone?.();
-  }, [invoice, onEditDone, reset, buildDefaultValues]);
+  }, [invoice, onEditDone, reset, buildDefaultValues, setOpen]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: NewInvoiceFormValues) => {
@@ -215,17 +228,19 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
       description="Crea una factura fiscal con cliente, monto y desglose de impuestos calculado automáticamente según la configuración actual."
       contentClassName="max-h-[90vh] max-w-3xl overflow-y-auto"
       trigger={
-        <Button
-          variant="default"
-          className="w-full rounded-2xl sm:w-auto"
-          onClick={() => {
-            if (invoice) onEditDone?.();
-            reset(buildDefaultValues());
-          }}
-        >
-          <PlusCircle className="mr-1" />
-          Nueva factura
-        </Button>
+        trigger !== undefined ? trigger : (
+          <Button
+            variant="default"
+            className="w-full rounded-2xl sm:w-auto"
+            onClick={() => {
+              if (invoice) onEditDone?.();
+              reset(buildDefaultValues());
+            }}
+          >
+            <PlusCircle className="mr-1" />
+            Nueva factura
+          </Button>
+        )
       }
       onSubmit={onSubmit}
       isSubmitting={isPending}

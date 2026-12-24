@@ -122,6 +122,8 @@
   }
   html {
     color-scheme: light;
+    /* Keeps focused controls clear of the sticky dashboard header. */
+    scroll-padding-top: 6rem;
     -webkit-tap-highlight-color: transparent;
   }
   html.dark {

@@ -61,7 +61,10 @@ interface NewExpenseDialogProps {
   openOnMount?: boolean;
   mode?: ExpenseDialogMode;
   initialData?: Expense;
+  /** Pass `null` to render no trigger, when the open state is controlled. */
   trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function NewExpenseDialog({
@@ -69,8 +72,12 @@ export function NewExpenseDialog({
   mode = "create",
   initialData,
   trigger,
+  open: controlledOpen,
+  onOpenChange,
 }: NewExpenseDialogProps = {}) {
-  const [open, setOpen] = React.useState(false);
+  const [internalOpen, setInternalOpen] = React.useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { data: configs } = useConfigs();
@@ -320,7 +327,7 @@ export function NewExpenseDialog({
       clearReceiptFile();
       setOpen(true);
     }
-  }, [clearReceiptFile, openOnMount, reset]);
+  }, [clearReceiptFile, openOnMount, reset, setOpen]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -362,7 +369,7 @@ export function NewExpenseDialog({
       }
       contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
       trigger={
-        trigger ?? (
+        trigger !== undefined ? trigger : (
           <Button variant="default" className="w-full rounded-2xl sm:w-auto" onClick={() => reset()}>
             <PlusCircle className="mr-1" />
             Nuevo gasto

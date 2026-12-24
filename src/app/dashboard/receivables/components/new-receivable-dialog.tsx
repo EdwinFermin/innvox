@@ -36,8 +36,21 @@ const newReceivableSchema = z.object({
 type NewReceivableValues = z.infer<typeof newReceivableSchema>;
 type NewReceivableFormValues = z.input<typeof newReceivableSchema>;
 
-export function NewReceivableDialog() {
-  const [open, setOpen] = React.useState(false);
+interface NewReceivableDialogProps {
+  /** Pass `null` to render no trigger, when the open state is controlled. */
+  trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function NewReceivableDialog({
+  trigger,
+  open: controlledOpen,
+  onOpenChange,
+}: NewReceivableDialogProps = {}) {
+  const [internalOpen, setInternalOpen] = React.useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { data: branches } = useBranches(
@@ -63,6 +76,13 @@ export function NewReceivableDialog() {
       due_date: getTodayDateKey(),
     },
   });
+
+  // Branch users usually have a single branch: never make them pick it.
+  React.useEffect(() => {
+    if (open && branches.length === 1) {
+      setValue("branch_id", branches[0].id, { shouldValidate: true });
+    }
+  }, [branches, open, setValue]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: NewReceivableValues) => {
@@ -100,14 +120,16 @@ export function NewReceivableDialog() {
       description="Registra un cobro pendiente y deja claro su vencimiento, estado y referencia operativa para seguimiento."
       contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
       trigger={
-        <Button
-          variant="default"
-          className="w-full rounded-2xl sm:w-auto"
-          onClick={() => reset({ status: "pendiente", branch_id: branches.length === 1 ? branches[0].id : "", due_date: getTodayDateKey() })}
-        >
-          <PlusCircle className="mr-1" />
-          Nueva cuenta por cobrar
-        </Button>
+        trigger !== undefined ? trigger : (
+          <Button
+            variant="default"
+            className="w-full rounded-2xl sm:w-auto"
+            onClick={() => reset({ status: "pendiente", branch_id: branches.length === 1 ? branches[0].id : "", due_date: getTodayDateKey() })}
+          >
+            <PlusCircle className="mr-1" />
+            Nueva cuenta por cobrar
+          </Button>
+        )
       }
       onSubmit={onSubmit}
       isSubmitting={isPending}
