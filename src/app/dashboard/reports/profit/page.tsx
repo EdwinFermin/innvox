@@ -37,6 +37,8 @@ import { useIncomes } from "@/hooks/use-incomes";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useReceivables } from "@/hooks/use-receivables";
 import { usePayables } from "@/hooks/use-payables";
+import { useBankAccounts } from "@/hooks/use-bank-accounts";
+import type { Currency } from "@/types/bank-account.types";
 import {
   extractDateOnlyKey,
   getDateInputValue,
@@ -61,14 +63,10 @@ type ReportRow = {
   branchId?: string;
   name: string;
   amount: number;
+  currency: Currency;
   date: Date;
   description: string;
 };
-
-const currency = new Intl.NumberFormat("es-DO", {
-  style: "currency",
-  currency: "DOP",
-});
 
 const typeLabel: Record<RowType, string> = {
   INGRESO: "Ingreso",
@@ -98,11 +96,31 @@ export default function ProfitReportPage() {
   const { data: expenses } = useExpenses(user?.id || "");
   const { data: receivables } = useReceivables(user?.id || "");
   const { data: payables } = usePayables(user?.id || "");
+  const { data: bankAccounts } = useBankAccounts(user?.id || "", {
+    activeOnly: false,
+  });
 
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [startDate, setStartDate] = React.useState<string>("");
   const [endDate, setEndDate] = React.useState<string>("");
   const [branchId, setBranchId] = React.useState<string>("ALL");
+  const [reportCurrency, setReportCurrency] = React.useState<Currency>("DOP");
+
+  const currency = React.useMemo(
+    () =>
+      new Intl.NumberFormat("es-DO", {
+        style: "currency",
+        currency: reportCurrency,
+      }),
+    [reportCurrency],
+  );
+
+  // Incomes and expenses carry no currency of their own: it is the currency of
+  // the account they moved. Movements without an account are DOP cash.
+  const currencyByAccountId = React.useMemo(
+    () => new Map(bankAccounts.map((account) => [account.id, account.currency])),
+    [bankAccounts],
+  );
 
   const branchNameById = React.useMemo(
     () =>
@@ -124,6 +142,7 @@ export default function ProfitReportPage() {
         branchId: i.branch_id,
         name: "Ingreso",
         amount: Number(i.amount || 0),
+        currency: (i.bank_account_id && currencyByAccountId.get(i.bank_account_id)) || "DOP",
         date: d,
         description: i.description ?? "",
       });
@@ -137,23 +156,27 @@ export default function ProfitReportPage() {
         branchId: e.branch_id,
         name: "Gasto",
         amount: Number(e.amount || 0),
+        currency: (e.bank_account_id && currencyByAccountId.get(e.bank_account_id)) || "DOP",
         date: d,
         description: e.description ?? "",
       });
     });
+    // Only what is still owed counts. A receivable born from a withdrawal is
+    // money lent out of an account, not revenue, so it stays out of the report.
     receivables.forEach((r) => {
-      const outstanding = isSettled(r.status)
-        ? 0
-        : Number(r.amount || 0) - Number(r.paid_amount || 0);
-      if (outstanding <= 0) return;
+      if (isSettled(r.status)) return;
       const d = parseDateOnly(r.due_date);
       if (!d) return;
+      if (r.source_bank_transaction_id) return;
+      const outstanding = Number(r.amount || 0) - Number(r.paid_amount || 0);
+      if (outstanding <= 0) return;
       list.push({
         id: `receivable-${r.id}`,
         type: "CXC",
         branchId: r.branch_id ?? undefined,
         name: r.name,
         amount: outstanding,
+        currency: "DOP",
         date: d,
         description: r.description ?? "",
       });
@@ -162,29 +185,33 @@ export default function ProfitReportPage() {
       if (isSettled(p.status)) return;
       const d = parseDateOnly(p.due_date);
       if (!d) return;
+      const outstanding = Number(p.amount || 0) - Number(p.paid_amount || 0);
+      if (outstanding <= 0) return;
       list.push({
         id: `payable-${p.id}`,
         type: "CXP",
         branchId: p.branch_id ?? undefined,
         name: p.name,
-        amount: Number(p.amount || 0),
+        amount: outstanding,
+        currency: "DOP",
         date: d,
         description: p.description ?? "",
       });
     });
     return list;
-  }, [incomes, expenses, receivables, payables]);
+  }, [incomes, expenses, receivables, payables, currencyByAccountId]);
 
   const filteredRows = React.useMemo(() => {
     return normalizedRows.filter((row) => {
       const key = extractDateOnlyKey(row.date);
       if (!key) return false;
+      if (row.currency !== reportCurrency) return false;
       if (branchId !== "ALL" && row.branchId !== branchId) return false;
       if (startDate && key < startDate) return false;
       if (endDate && key > endDate) return false;
       return true;
     });
-  }, [normalizedRows, startDate, endDate, branchId]);
+  }, [normalizedRows, startDate, endDate, branchId, reportCurrency]);
 
   const totals = React.useMemo(() => {
     let ingresos = 0;
@@ -353,6 +380,7 @@ export default function ProfitReportPage() {
       branchNameById,
       dateRangeLabel,
       branchLabel,
+      currency,
     ],
   );
 
@@ -391,6 +419,7 @@ export default function ProfitReportPage() {
                   setStartDate("");
                   setEndDate("");
                   setBranchId("ALL");
+                  setReportCurrency("DOP");
                 }}
               >
                 <BrushCleaning className="mr-2 h-4 w-4" />
@@ -432,8 +461,20 @@ export default function ProfitReportPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="rounded-2xl border border-border/60 bg-muted/80 p-4 text-sm leading-6 text-muted-foreground">
-                El filtro aplica tanto al resumen diario como al detalle tabular.
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Moneda</label>
+                <Select
+                  value={reportCurrency}
+                  onValueChange={(value) => setReportCurrency(value as Currency)}
+                >
+                  <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background data-[size=default]:h-11">
+                    <SelectValue placeholder="Selecciona moneda" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="DOP">DOP</SelectItem>
+                    <SelectItem value="USD">USD</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardContent>

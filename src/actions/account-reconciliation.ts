@@ -6,7 +6,10 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { AccountBalanceDiagnosis } from "@/types/account-reconciliation.types";
+import type {
+  AccountBalanceDiagnosis,
+  LedgerIntegrityIssue,
+} from "@/types/account-reconciliation.types";
 
 const idSchema = z.object({ bankAccountId: z.string().uuid() });
 
@@ -99,6 +102,20 @@ function analyze(account: { current_balance: number }, txs: RawTx[]) {
     chainBreaks,
     lastMatches,
   };
+}
+
+/** Every place where the ledger contradicts itself. Read-only. */
+export async function runLedgerIntegrityCheck(): Promise<LedgerIntegrityIssue[]> {
+  await requirePermission(PERMISSIONS.settingsManage);
+
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase.rpc("check_ledger_integrity");
+
+  if (error) {
+    throw new Error(`Error al revisar la integridad: ${error.message}`);
+  }
+
+  return data ?? [];
 }
 
 export async function diagnoseAccountBalance(input: {

@@ -813,6 +813,16 @@ export default function BankAccountDetailPage() {
         branchNameById={branchNameById}
         userNameById={userNameById}
         canReverseTransfer={canManageSettings}
+        categorizeBranchIds={
+          canManageSettings
+            ? Array.from(
+                new Set([
+                  ...(account.branch_ids ?? []),
+                  ...(account.branch_id ? [account.branch_id] : []),
+                ]),
+              )
+            : undefined
+        }
       />
       <PrintContainer
         account={account}
