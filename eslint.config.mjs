@@ -22,6 +22,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Local agent skills/templates should not affect app lint.
     ".agents/**",
+    // Agent worktrees are separate checkouts with their own lint run.
+    ".claude/**",
   ]),
 ]);
 
