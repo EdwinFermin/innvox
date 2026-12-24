@@ -1,8 +1,11 @@
+import { headers } from "next/headers";
+
 import { requireAuth } from "@/lib/auth/guards";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardPageHeader } from "@/components/ui/dashboard-page-header";
 import { ChangePasswordCard } from "./components/change-password-card";
+import { McpCard } from "./components/mcp-card";
 
 function initials(name?: string | null, email?: string | null) {
   const source = (name || email || "U").trim();
@@ -14,6 +17,10 @@ function initials(name?: string | null, email?: string | null) {
 export default async function AccountPage() {
   const session = await requireAuth();
   const user = session.user;
+
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
 
   return (
     <div className="dashboard-grid w-full">
@@ -58,6 +65,7 @@ export default async function AccountPage() {
       </Card>
 
       <ChangePasswordCard />
+      <McpCard serverUrl={`${protocol}://${host}/api/mcp`} />
     </div>
   );
 }
