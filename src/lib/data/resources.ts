@@ -11,6 +11,8 @@ type Row = Record<string, unknown>;
 interface LoadContext {
   supabase: SupabaseClient;
   role: unknown;
+  /** Branches the user is limited to; null means all. */
+  branchIds: string[] | null;
   params: URLSearchParams;
   from: number;
   to: number;
@@ -32,12 +34,14 @@ interface TableOptions {
   match?: Record<string, string>;
   /** Column filtered by the optional `start` / `end` params. */
   dateColumn?: string;
+  /** Column with the branch, used to limit what a USER can read. */
+  branchColumn?: string;
 }
 
 function table(name: string, options: TableOptions = {}): DataResource["load"] {
-  const { select = "*", orderBy = [], ascending = false, key = "id", match = {}, dateColumn } = options;
+  const { select = "*", orderBy = [], ascending = false, key = "id", match = {}, dateColumn, branchColumn } = options;
 
-  return async ({ supabase, params, from, to }) => {
+  return async ({ supabase, params, branchIds, from, to }) => {
     let query = supabase.from(name).select(select, { count: "exact" });
 
     for (const [param, column] of Object.entries(match)) {
@@ -45,6 +49,8 @@ function table(name: string, options: TableOptions = {}): DataResource["load"] {
       if (!value) throw new Error(`Missing param: ${param}`);
       query = query.eq(column, value);
     }
+
+    if (branchColumn && branchIds) query = query.in(branchColumn, branchIds);
 
     const start = params.get("start");
     const end = params.get("end");
@@ -96,34 +102,43 @@ function bankAccounts(options?: TableOptions): DataResource["load"] {
   const load = table("bank_accounts", { ascending: true, ...options });
   return async (context) => {
     const { rows, total } = await load(context);
-    return { rows: await withBranchIds(context.supabase, rows, "bank_account_branches", "bank_account_id"), total };
+    const accounts = await withBranchIds(context.supabase, rows, "bank_account_branches", "bank_account_id");
+    const { branchIds } = context;
+    if (!branchIds) return { rows: accounts, total };
+
+    const visible = accounts.filter((account) =>
+      (account.branch_ids as string[]).some((id) => branchIds.includes(id)),
+    );
+    return { rows: visible, total: visible.length };
   };
 }
 
 export const DATA_RESOURCES = {
-  incomes: { load: table("incomes", { orderBy: ["date"], dateColumn: "date" }) },
-  expenses: { load: table("expenses", { orderBy: ["date"] }) },
-  receivables: { load: table("receivables", { orderBy: ["due_date"] }) },
-  payables: { load: table("payables", { orderBy: ["due_date"] }) },
+  incomes: { load: table("incomes", { orderBy: ["date"], dateColumn: "date", branchColumn: "branch_id" }) },
+  expenses: { load: table("expenses", { orderBy: ["date"], branchColumn: "branch_id" }) },
+  receivables: { load: table("receivables", { orderBy: ["due_date"], branchColumn: "branch_id" }) },
+  payables: { load: table("payables", { orderBy: ["due_date"], branchColumn: "branch_id" }) },
   "receivable-payments": {
     load: table("receivable_payments", {
-      select: "id, amount, date, bank_account_id",
+      select: "id, amount, date, bank_account_id, receivables!inner(branch_id)",
       orderBy: ["date"],
       match: { receivable: "receivable_id" },
+      branchColumn: "receivables.branch_id",
     }),
   },
   "payable-payments": {
     load: table("payable_payments", {
-      select: "id, amount, date, bank_account_id",
+      select: "id, amount, date, bank_account_id, payables!inner(branch_id)",
       orderBy: ["date"],
       match: { payable: "payable_id" },
+      branchColumn: "payables.branch_id",
     }),
   },
   "income-types": { load: table("income_types", { ascending: true }) },
   "expense-types": { load: table("expense_types", { ascending: true }) },
-  "link-payments": { load: table("link_payments", { orderBy: ["created_at"] }) },
-  "cuadre-syncs": { load: table("cuadre_syncs", { orderBy: ["synced_at"] }) },
-  branches: { load: table("branches", { ascending: true }) },
+  "link-payments": { load: table("link_payments", { orderBy: ["created_at"], branchColumn: "branch_id" }) },
+  "cuadre-syncs": { load: table("cuadre_syncs", { orderBy: ["synced_at"], branchColumn: "branch_id" }) },
+  branches: { load: table("branches", { ascending: true, branchColumn: "id" }) },
   configs: { load: table("configs", { ascending: true, key: "key" }) },
   clients: { load: table("clients", { ascending: true }) },
   client: { load: table("clients", { match: { id: "id" } }) },
@@ -167,6 +182,7 @@ export const DATA_RESOURCES = {
       const { rows, total } = await table("operating_cost_alerts", {
         orderBy: ["due_date"],
         ascending: true,
+        branchColumn: "branch_id",
       })(context);
       const costs = await lookupByIds(
         context.supabase,
@@ -228,18 +244,23 @@ export const DATA_RESOURCES = {
   // Petty-cash movements with no income or expense behind them, for the daily
   // close. Limited to petty cash so it does not need treasury.view.
   "cash-movements": {
-    load: async ({ supabase, params, from, to }) => {
+    load: async ({ supabase, params, branchIds, from, to }) => {
       const start = params.get("start");
       const end = params.get("end");
       if (!start || !end) throw new Error("Missing param: start / end");
 
       const { data: accounts, error: accountsError } = await supabase
         .from("bank_accounts")
-        .select("id")
+        .select("id, bank_account_branches(branch_id)")
         .eq("account_type", "petty_cash");
       if (accountsError) throw accountsError;
 
-      const accountIds = (accounts ?? []).map((account) => account.id);
+      const accountIds = (accounts ?? [])
+        .filter(
+          (account) =>
+            !branchIds || account.bank_account_branches.some((row) => branchIds.includes(row.branch_id)),
+        )
+        .map((account) => account.id);
       if (accountIds.length === 0) return { rows: [], total: 0 };
 
       const { data, error, count } = await supabase

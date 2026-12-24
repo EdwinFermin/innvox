@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { assertBranchAccess } from "@/lib/auth/branch-scope";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
@@ -85,12 +86,7 @@ async function validateCreateExpenseReferences(params: {
     throw new Error("La fecha del gasto no puede estar en el futuro.");
   }
 
-  if (
-    session.user.role === "USER" &&
-    !(session.user.branchIds ?? []).includes(data.branchId)
-  ) {
-    throw new Error("No tienes acceso a la sucursal seleccionada.");
-  }
+  await assertBranchAccess(session, supabase, data.branchId);
 
   const [branchResult, expenseTypeResult] = await Promise.all([
     supabase.from("branches").select("id").eq("id", data.branchId).maybeSingle(),

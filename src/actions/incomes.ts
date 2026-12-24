@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { assertAccountsInBranch, assertBranchAccess } from "@/lib/auth/branch-scope";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
@@ -26,6 +27,9 @@ export async function createIncome(data: CreateIncomeData) {
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
+
+  await assertBranchAccess(session, supabase, data.branchId);
+  await assertAccountsInBranch(session, supabase, data.branchId, [data.bankAccountId]);
 
   const { error } = await supabase.rpc("create_income", {
     p_branch_id: data.branchId,

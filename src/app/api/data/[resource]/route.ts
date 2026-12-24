@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
+import { getBranchScope } from "@/lib/auth/branch-scope";
 import { can } from "@/lib/auth/can";
 import {
   DATA_PAGE_SIZE,
@@ -35,9 +36,11 @@ export async function GET(
   if (!Number.isInteger(page) || page < 0) return fail(400, "invalid page");
 
   try {
+    const supabase = await getSupabaseServerClient();
     const { rows, total } = await load({
-      supabase: await getSupabaseServerClient(),
+      supabase,
       role: session.user.role,
+      branchIds: await getBranchScope(session, supabase),
       params: searchParams,
       from: page * DATA_PAGE_SIZE,
       to: (page + 1) * DATA_PAGE_SIZE - 1,

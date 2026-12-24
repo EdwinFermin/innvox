@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { assertAccountsInBranch, assertBranchAccess } from "@/lib/auth/branch-scope";
 import { requireAuth } from "@/lib/auth/guards";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -84,10 +85,11 @@ export async function fetchCuadre(
   branchId: string,
   input: CuadreDateInput,
 ): Promise<CuadreFetchResult> {
-  await requireAuth();
+  const session = await requireAuth();
   validateDateInput(input);
 
   const supabase = await getSupabaseServerClient();
+  await assertBranchAccess(session, supabase, branchId);
 
   const { data: branch, error: branchError } = await supabase
     .from("branches")
@@ -154,6 +156,14 @@ export async function applyCuadreSync(input: {
 
   const supabase = await getSupabaseServerClient();
   const syncedBy = await resolveSessionUserId(session, supabase);
+
+  await assertBranchAccess(session, supabase, input.branchId);
+  await assertAccountsInBranch(
+    session,
+    supabase,
+    input.branchId,
+    input.assignments.map((assignment) => assignment.bank_account_id),
+  );
 
   const { data: branch, error: branchError } = await supabase
     .from("branches")

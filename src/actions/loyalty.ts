@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
+import { getBranchScope } from "@/lib/auth/branch-scope";
 import { requireAuth } from "@/lib/auth/guards";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -75,6 +76,13 @@ export async function completeLoyaltyReward(data: CompleteLoyaltyRewardData) {
 
   const supabase = await getSupabaseServerClient();
   const userId = await resolveSessionUserId(session, supabase);
+
+  // The RPC checks the account against the user's branches, but skips the check
+  // when they have none.
+  const scope = await getBranchScope(session, supabase);
+  if (scope?.length === 0) {
+    throw new Error("No tienes una sucursal asignada.");
+  }
 
   const { data: rpcData, error } = await supabase.rpc("complete_loyalty_reward", {
     p_client_id: data.clientId,

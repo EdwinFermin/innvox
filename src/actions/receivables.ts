@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { assertAccountsInBranch, assertBranchAccess } from "@/lib/auth/branch-scope";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
@@ -31,6 +32,7 @@ export async function createReceivable(data: CreateReceivableData) {
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
+  await assertBranchAccess(session, supabase, data.branch_id);
 
   const { error } = await supabase.from("receivables").insert({
     branch_id: data.branch_id ?? null,
@@ -58,6 +60,24 @@ export async function payReceivable(data: PayReceivableData) {
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
+
+  const { data: receivable, error: findError } = await supabase
+    .from("receivables")
+    .select("branch_id")
+    .eq("id", data.receivableId)
+    .maybeSingle();
+
+  if (findError) {
+    throw new Error(`Error al buscar la cuenta por cobrar: ${findError.message}`);
+  }
+  if (!receivable) {
+    throw new Error("La cuenta por cobrar no existe.");
+  }
+
+  await assertBranchAccess(session, supabase, receivable.branch_id);
+  if (receivable.branch_id) {
+    await assertAccountsInBranch(session, supabase, receivable.branch_id, [data.bankAccountId]);
+  }
 
   const { error } = await supabase.rpc("pay_receivable", {
     p_receivable_id: data.receivableId,

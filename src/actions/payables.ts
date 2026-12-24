@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { assertAccountsInBranch, assertBranchAccess } from "@/lib/auth/branch-scope";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
@@ -22,6 +23,7 @@ export async function createPayable(data: CreatePayableData) {
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
+  await assertBranchAccess(session, supabase, data.branch_id);
 
   const { error } = await supabase.from("payables").insert({
     branch_id: data.branch_id ?? null,
@@ -56,6 +58,24 @@ export async function payPayable(data: PayPayableData) {
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
+
+  const { data: payable, error: findError } = await supabase
+    .from("payables")
+    .select("branch_id")
+    .eq("id", data.payableId)
+    .maybeSingle();
+
+  if (findError) {
+    throw new Error(`Error al buscar la cuenta por pagar: ${findError.message}`);
+  }
+  if (!payable) {
+    throw new Error("La cuenta por pagar no existe.");
+  }
+
+  await assertBranchAccess(session, supabase, payable.branch_id);
+  if (payable.branch_id) {
+    await assertAccountsInBranch(session, supabase, payable.branch_id, [data.bankAccountId]);
+  }
 
   const { error } = await supabase.rpc("pay_payable", {
     p_payable_id: data.payableId,
