@@ -1,3 +1,11 @@
+export interface LedgerIntegrityIssue {
+  check_code: string;
+  entity: string;
+  entity_id: string;
+  reference: string | null;
+  detail: string;
+}
+
 export interface AccountBalanceDiagnosis {
   account_name: string;
   currency: string;

@@ -1289,6 +1289,26 @@ export interface Database {
         };
         Returns: undefined;
       };
+      categorize_bank_transaction: {
+        Args: {
+          p_bank_transaction_id: string;
+          p_kind: string;
+          p_branch_id: string;
+          p_type_id: string;
+          p_created_by?: string | null;
+        };
+        Returns: string;
+      };
+      check_ledger_integrity: {
+        Args: Record<string, never>;
+        Returns: {
+          check_code: string;
+          entity: string;
+          entity_id: string;
+          reference: string | null;
+          detail: string;
+        }[];
+      };
       delete_financial_movement: {
         Args: {
           p_kind: string;

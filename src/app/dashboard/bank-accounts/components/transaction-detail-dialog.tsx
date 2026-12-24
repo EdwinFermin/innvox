@@ -6,6 +6,7 @@ import { es } from "date-fns/locale";
 import { toast } from "sonner";
 
 import { reverseTransfer } from "@/actions/bank-accounts";
+import { CategorizeTransactionForm } from "@/app/dashboard/bank-accounts/components/categorize-transaction-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -65,6 +66,8 @@ interface TransactionDetailDialogProps {
   branchNameById: Record<string, string>;
   userNameById: Record<string, string>;
   canReverseTransfer?: boolean;
+  /** Branches the account belongs to; enables categorizing bare movements. */
+  categorizeBranchIds?: string[];
 }
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -86,6 +89,7 @@ export function TransactionDetailDialog({
   branchNameById,
   userNameById,
   canReverseTransfer = false,
+  categorizeBranchIds,
 }: TransactionDetailDialogProps) {
   const queryClient = useQueryClient();
 
@@ -93,6 +97,11 @@ export function TransactionDetailDialog({
 
   const isTransfer =
     transaction.type === "transfer_in" || transaction.type === "transfer_out";
+  const canCategorize =
+    !!categorizeBranchIds?.length &&
+    (transaction.type === "deposit" || transaction.type === "withdrawal") &&
+    !transaction.linked_income_id &&
+    !transaction.linked_expense_id;
 
   const isNegative =
     transaction.type === "withdrawal" ||
@@ -200,6 +209,19 @@ export function TransactionDetailDialog({
               : "—"}
           </DetailRow>
         </div>
+
+        {canCategorize ? (
+          <>
+            <Separator />
+            <CategorizeTransactionForm
+              key={transaction.id}
+              transaction={transaction}
+              branchIds={categorizeBranchIds ?? []}
+              branchNameById={branchNameById}
+              onDone={() => onOpenChange(false)}
+            />
+          </>
+        ) : null}
 
         {canReverseTransfer && isTransfer ? (
           <>

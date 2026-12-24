@@ -308,3 +308,43 @@ export async function withdrawFunds(data: WithdrawFundsData) {
   revalidatePath("/dashboard/bank-accounts");
   revalidatePath("/dashboard/receivables");
 }
+
+const categorizeBankTransactionSchema = z.object({
+  bankTransactionId: z.string().uuid(),
+  kind: z.enum(["income", "expense"]),
+  branchId: z.string().min(1),
+  typeId: z.string().uuid(),
+});
+
+export async function categorizeBankTransaction(
+  data: z.infer<typeof categorizeBankTransactionSchema>,
+) {
+  const session = await requirePermission(PERMISSIONS.settingsManage);
+  const validated = categorizeBankTransactionSchema.parse(data);
+
+  if (
+    session.user.role === "USER" &&
+    !(session.user.branchIds ?? []).includes(validated.branchId)
+  ) {
+    throw new Error("No tienes acceso a la sucursal seleccionada.");
+  }
+
+  const supabase = await getSupabaseServerClient();
+  const createdBy = await resolveSessionUserId(session, supabase);
+
+  const { error } = await supabase.rpc("categorize_bank_transaction", {
+    p_bank_transaction_id: validated.bankTransactionId,
+    p_kind: validated.kind,
+    p_branch_id: validated.branchId,
+    p_type_id: validated.typeId,
+    p_created_by: createdBy,
+  });
+
+  if (error) {
+    throw new Error(`Error al categorizar el movimiento: ${error.message}`);
+  }
+
+  revalidatePath("/dashboard/bank-accounts");
+  revalidatePath("/dashboard/transactions/incomes");
+  revalidatePath("/dashboard/transactions/expenses");
+}

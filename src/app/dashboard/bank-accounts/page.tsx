@@ -28,6 +28,7 @@ import { deleteBankAccount, toggleBankAccountActive } from "@/actions/bank-accou
 import { ActiveFilterChip, FilterField, SelectFilter } from "@/components/filters";
 import { BankStatementSyncDialog } from "@/app/dashboard/bank-accounts/components/bank-statement-sync-dialog";
 import { GenerateAccountsQrDialog } from "@/app/dashboard/bank-accounts/components/generate-accounts-qr-dialog";
+import { LedgerIntegrityDialog } from "@/app/dashboard/bank-accounts/components/ledger-integrity-dialog";
 import { NewBankAccountDialog } from "@/app/dashboard/bank-accounts/components/new-bank-account-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -652,6 +653,7 @@ export default function BankAccountsPage() {
         ]}
         actions={
           <>
+            {canManageSettings ? <LedgerIntegrityDialog /> : null}
             <GenerateAccountsQrDialog branches={branches} />
             {canManageSettings ? <NewBankAccountDialog /> : null}
           </>
