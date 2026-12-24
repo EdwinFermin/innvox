@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Building2, Inbox, Printer, RefreshCcw } from "lucide-react";
@@ -33,7 +34,12 @@ import {
 } from "@/components/ui/table";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { useBankAccounts } from "@/hooks/use-bank-accounts";
-import { useDailyCloseReport, type DailyCloseMovementRow } from "@/hooks/use-daily-close-report";
+import {
+  useDailyCloseReport,
+  type DailyCloseCashMovementInput,
+  type DailyCloseCashMovementRow,
+  type DailyCloseMovementRow,
+} from "@/hooks/use-daily-close-report";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useIncomes } from "@/hooks/use-incomes";
 import { useBranches } from "@/hooks/use-branches";
@@ -41,6 +47,7 @@ import { usePrintDailyClose } from "@/hooks/use-print-daily-close";
 import { useAuthStore } from "@/store/auth";
 import type { Currency } from "@/types/bank-account.types";
 import { mapError } from "@/lib/error-messages";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatDateOnly, getDateInputValue, getTodayDateKey } from "@/utils/dates";
 
 function formatMoney(currency: Currency, amount: number) {
@@ -61,6 +68,21 @@ function movementPillClass(row: DailyCloseMovementRow) {
   return row.method === "cash"
     ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-900/30 dark:text-amber-300"
     : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400";
+}
+
+const EMPTY_CASH_MOVEMENTS: DailyCloseCashMovementInput[] = [];
+
+const cashMovementTypeLabel: Record<DailyCloseCashMovementRow["type"], string> = {
+  transfer_in: "Transferencia recibida",
+  transfer_out: "Transferencia enviada",
+  deposit: "Depósito",
+  withdrawal: "Retiro",
+};
+
+function shiftDateKey(dateKey: string, days: number) {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString();
 }
 
 function accountLabel(row: DailyCloseMovementRow) {
@@ -120,12 +142,57 @@ export default function DailyCloseReportPage() {
     activeOnly: false,
   });
 
+  const [selectedCurrency, setSelectedCurrency] = React.useState<Currency>("DOP");
+
+  const availableCurrencies = React.useMemo(
+    () => Array.from(new Set(accounts.map((account) => account.currency))).sort(),
+    [accounts],
+  );
+
+  React.useEffect(() => {
+    if (availableCurrencies.length && !availableCurrencies.includes(selectedCurrency)) {
+      setSelectedCurrency(availableCurrencies[0]);
+    }
+  }, [availableCurrencies, selectedCurrency]);
+
+  // Cash-box movements that are neither income nor expense (transfers,
+  // withdrawals, deposits): they change the cash on hand without touching the
+  // day's result.
+  const pettyCashAccountIds = React.useMemo(
+    () =>
+      accounts
+        .filter((account) => account.account_type === "petty_cash")
+        .map((account) => account.id)
+        .sort(),
+    [accounts],
+  );
+
+  const { data: cashMovements = EMPTY_CASH_MOVEMENTS } = useQuery({
+    queryKey: ["dailyCloseCashMovements", pettyCashAccountIds, selectedDate],
+    queryFn: async (): Promise<DailyCloseCashMovementInput[]> => {
+      const { data, error } = await getSupabaseBrowserClient()
+        .from("bank_transactions")
+        .select("id, bank_account_id, type, amount, description, date")
+        .in("bank_account_id", pettyCashAccountIds)
+        .in("type", ["transfer_in", "transfer_out", "deposit", "withdrawal"])
+        .is("linked_income_id", null)
+        .is("linked_expense_id", null)
+        .gte("date", shiftDateKey(selectedDate, -1))
+        .lt("date", shiftDateKey(selectedDate, 2));
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!selectedDate && pettyCashAccountIds.length > 0,
+  });
+
   const report = useDailyCloseReport({
     incomes,
     expenses,
     accounts,
     selectedDate,
     selectedBranchId,
+    currency: selectedCurrency,
+    cashMovements,
   });
 
   const branchLabel = React.useMemo(() => {
@@ -200,7 +267,13 @@ export default function DailyCloseReportPage() {
       />
 
       <Card className="overflow-hidden rounded-2xl border-border/70">
-        <CardContent className="grid gap-4 p-5 md:grid-cols-[1fr_1fr_auto]">
+        <CardContent
+          className={`grid gap-4 p-5 ${
+            availableCurrencies.length > 1
+              ? "md:grid-cols-[1fr_1fr_auto_auto]"
+              : "md:grid-cols-[1fr_1fr_auto]"
+          }`}
+        >
           <div className="space-y-2">
             <label className="text-sm font-medium">Fecha</label>
             <input
@@ -225,6 +298,26 @@ export default function DailyCloseReportPage() {
               </SelectContent>
             </Select>
           </div>
+          {availableCurrencies.length > 1 ? (
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Moneda</label>
+              <Select
+                value={selectedCurrency}
+                onValueChange={(value) => setSelectedCurrency(value as Currency)}
+              >
+                <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background data-[size=default]:h-11">
+                  <SelectValue placeholder="Moneda" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableCurrencies.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
           <div className="flex items-end">
             <Button variant="outline" className="h-11 rounded-2xl" onClick={() => setSelectedDate(getTodayDateKey())}>
               <RefreshCcw className="mr-2 h-4 w-4" />
@@ -318,6 +411,71 @@ export default function DailyCloseReportPage() {
         </CardContent>
       </Card>
       )}
+
+      {!isError ? (
+        <Card className={`overflow-hidden rounded-2xl border-border/70 ${settleClass}`}>
+          <CardHeader>
+            <CardTitle>Efectivo en caja</CardTitle>
+            <CardDescription>
+              Efectivo recibido, menos gastos en efectivo, más o menos los
+              movimientos de caja chica que no son ingresos ni gastos.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 overflow-x-auto">
+            <div className="grid gap-3 sm:grid-cols-4">
+              {(
+                [
+                  ["Efectivo recibido", report.summary.cashIncome],
+                  ["Gastos en efectivo", -report.summary.cashExpenses],
+                  ["Movimientos de caja", report.summary.cashMovementsNet],
+                  ["Efectivo esperado", report.summary.expectedCash],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="rounded-2xl border border-border/60 p-3">
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {formatMoney(report.currency, value)}
+                  </p>
+                </div>
+              ))}
+            </div>
+            {report.cashMovementRows.length ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Hora</TableHead>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Descripción</TableHead>
+                    <TableHead>Cuenta</TableHead>
+                    <TableHead className="text-right">Monto</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.cashMovementRows.map((movement) => (
+                    <TableRow key={movement.id}>
+                      <TableCell>
+                        {format(movement.date, "hh:mm a", { locale: es })}
+                      </TableCell>
+                      <TableCell>{cashMovementTypeLabel[movement.type]}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {movement.description}
+                      </TableCell>
+                      <TableCell>{movement.bankAccountName ?? "Caja"}</TableCell>
+                      <TableCell
+                        className={`text-right font-semibold ${
+                          movement.amount < 0 ? "text-red-700" : "text-emerald-700"
+                        }`}
+                      >
+                        {formatMoney(report.currency, movement.amount)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <PrintContainer {...printPayload} />
     </div>
