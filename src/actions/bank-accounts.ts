@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
-import { requireAuth } from "@/lib/auth/guards";
+import { requireAuth, requirePermission } from "@/lib/auth/guards";
+import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
+import { dateOnlyToISOString } from "@/utils/dates";
 
 interface CreateBankAccountData {
   accountType: "bank" | "petty_cash";
@@ -39,7 +42,22 @@ interface TransferFundsData {
   description?: string | null;
   lbtrFee?: number;
   transferTax?: number;
+  date?: string | null;
 }
+
+const transferFundsSchema = z
+  .object({
+    sourceAccountId: z.string().uuid(),
+    destAccountId: z.string().uuid(),
+    amount: z.coerce.number().positive(),
+    description: z.string().trim().min(1).nullable().optional(),
+    lbtrFee: z.coerce.number().min(0).optional(),
+    transferTax: z.coerce.number().min(0).optional(),
+    date: z.string().min(1).nullable().optional(),
+  })
+  .refine((value) => value.sourceAccountId !== value.destAccountId, {
+    message: "La cuenta origen y la cuenta destino deben ser distintas.",
+  });
 
 interface AdjustBalanceData {
   bankAccountId: string;
@@ -171,26 +189,13 @@ export async function updateBankAccount(
 }
 
 export async function deleteBankAccount(id: string) {
-  await requireAuth();
+  await requirePermission(PERMISSIONS.dataDelete);
 
   const supabase = await getSupabaseServerClient();
 
-  // Delete branch associations first
-  const { error: linkError } = await supabase
-    .from("bank_account_branches")
-    .delete()
-    .eq("bank_account_id", id);
-
-  if (linkError) {
-    throw new Error(
-      `Error al eliminar asociaciones de la cuenta: ${linkError.message}`,
-    );
-  }
-
-  const { error } = await supabase
-    .from("bank_accounts")
-    .delete()
-    .eq("id", id);
+  const { error } = await supabase.rpc("delete_bank_account", {
+    p_bank_account_id: id,
+  });
 
   if (error) {
     throw new Error(`Error al eliminar la cuenta bancaria: ${error.message}`);
@@ -220,22 +225,40 @@ export async function toggleBankAccountActive(id: string, isActive: boolean) {
 
 export async function transferFunds(data: TransferFundsData) {
   const session = await requireAuth();
+  const validated = transferFundsSchema.parse(data);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
 
   const { error } = await supabase.rpc("transfer_funds", {
-    p_source_account_id: data.sourceAccountId,
-    p_dest_account_id: data.destAccountId,
-    p_amount: data.amount,
-    p_description: data.description ?? null,
+    p_source_account_id: validated.sourceAccountId,
+    p_dest_account_id: validated.destAccountId,
+    p_amount: validated.amount,
+    p_description: validated.description ?? null,
     p_created_by: createdBy,
-    p_lbtr_fee: data.lbtrFee ?? 0,
-    p_transfer_tax: data.transferTax ?? 0,
+    p_lbtr_fee: validated.lbtrFee ?? 0,
+    p_transfer_tax: validated.transferTax ?? 0,
+    ...(validated.date ? { p_date: dateOnlyToISOString(validated.date) } : {}),
   });
 
   if (error) {
     throw new Error(`Error al transferir fondos: ${error.message}`);
+  }
+
+  revalidatePath("/dashboard/bank-accounts");
+}
+
+export async function reverseTransfer(bankTransactionId: string) {
+  await requirePermission(PERMISSIONS.dataDelete);
+
+  const supabase = await getSupabaseServerClient();
+
+  const { error } = await supabase.rpc("reverse_transfer", {
+    p_bank_transaction_id: bankTransactionId,
+  });
+
+  if (error) {
+    throw new Error(`Error al anular la transferencia: ${error.message}`);
   }
 
   revalidatePath("/dashboard/bank-accounts");

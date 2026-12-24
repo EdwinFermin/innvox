@@ -1,9 +1,14 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { toast } from "sonner";
 
+import { reverseTransfer } from "@/actions/bank-accounts";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +64,7 @@ interface TransactionDetailDialogProps {
   currency: string;
   branchNameById: Record<string, string>;
   userNameById: Record<string, string>;
+  canReverseTransfer?: boolean;
 }
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -79,8 +85,14 @@ export function TransactionDetailDialog({
   currency,
   branchNameById,
   userNameById,
+  canReverseTransfer = false,
 }: TransactionDetailDialogProps) {
+  const queryClient = useQueryClient();
+
   if (!transaction) return null;
+
+  const isTransfer =
+    transaction.type === "transfer_in" || transaction.type === "transfer_out";
 
   const isNegative =
     transaction.type === "withdrawal" ||
@@ -188,6 +200,38 @@ export function TransactionDetailDialog({
               : "—"}
           </DetailRow>
         </div>
+
+        {canReverseTransfer && isTransfer ? (
+          <>
+            <Separator />
+            <ConfirmDialog
+              title="Anular transferencia"
+              description="Se eliminaran ambos movimientos y sus comisiones, y se restauraran los balances de las dos cuentas."
+              confirmLabel="Anular"
+              onConfirm={async () => {
+                try {
+                  await reverseTransfer(transaction.id);
+                  toast.success("Transferencia anulada");
+                  void queryClient.invalidateQueries({ queryKey: ["bankAccount"] });
+                  void queryClient.invalidateQueries({ queryKey: ["bankAccounts"] });
+                  void queryClient.invalidateQueries({ queryKey: ["bankTransactions"] });
+                  onOpenChange(false);
+                } catch (error) {
+                  toast.error(
+                    error instanceof Error && error.message
+                      ? error.message
+                      : "No se pudo anular la transferencia",
+                  );
+                  throw error;
+                }
+              }}
+            >
+              <Button type="button" variant="destructive" className="w-full">
+                Anular transferencia
+              </Button>
+            </ConfirmDialog>
+          </>
+        ) : null}
       </DialogContent>
     </Dialog>
   );
