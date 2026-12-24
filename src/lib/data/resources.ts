@@ -105,6 +105,20 @@ export const DATA_RESOURCES = {
   expenses: { load: table("expenses", { orderBy: ["date"] }) },
   receivables: { load: table("receivables", { orderBy: ["due_date"] }) },
   payables: { load: table("payables", { orderBy: ["due_date"] }) },
+  "receivable-payments": {
+    load: table("receivable_payments", {
+      select: "id, amount, date, bank_account_id",
+      orderBy: ["date"],
+      match: { receivable: "receivable_id" },
+    }),
+  },
+  "payable-payments": {
+    load: table("payable_payments", {
+      select: "id, amount, date, bank_account_id",
+      orderBy: ["date"],
+      match: { payable: "payable_id" },
+    }),
+  },
   "income-types": { load: table("income_types", { ascending: true }) },
   "expense-types": { load: table("expense_types", { ascending: true }) },
   "link-payments": { load: table("link_payments", { orderBy: ["created_at"] }) },

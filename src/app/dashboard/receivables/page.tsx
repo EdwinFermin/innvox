@@ -61,7 +61,7 @@ import {
   PaymentHistoryDialog,
   type PaymentHistoryRow,
 } from "@/components/dashboard/payment-history-dialog";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { formatDateOnly, parseDateOnly } from "@/utils/dates";
 
 const columnLabels: Record<string, string> = {
@@ -554,15 +554,9 @@ export default function ReceivablesPage() {
         subtitle={historyTarget?.name}
         emptyLabel="Esta cuenta por cobrar no tiene cobros."
         queryKey={["receivablePayments", historyTarget?.id]}
-        fetchPayments={async (): Promise<PaymentHistoryRow[]> => {
-          const { data, error } = await getSupabaseBrowserClient()
-            .from("receivable_payments")
-            .select("id, amount, date, bank_account_id")
-            .eq("receivable_id", historyTarget?.id ?? "")
-            .order("date", { ascending: false });
-          if (error) throw error;
-          return data ?? [];
-        }}
+        fetchPayments={() =>
+          fetchRows<PaymentHistoryRow>("receivable-payments", { receivable: historyTarget?.id })
+        }
         canVoid={can(user?.type, PERMISSIONS.dataDelete)}
         voidTitle="Anular cobro"
         voidDescription="Se eliminara el movimiento del cobro, se restaurara el balance de la cuenta y el monto volvera a quedar pendiente."

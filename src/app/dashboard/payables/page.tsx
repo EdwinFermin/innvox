@@ -61,7 +61,7 @@ import {
   PaymentHistoryDialog,
   type PaymentHistoryRow,
 } from "@/components/dashboard/payment-history-dialog";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { formatDateOnly, parseDateOnly } from "@/utils/dates";
 
 const columnLabels: Record<string, string> = {
@@ -572,15 +572,9 @@ export default function PayablesPage() {
         subtitle={historyTarget?.name}
         emptyLabel="Esta cuenta por pagar no tiene pagos."
         queryKey={["payablePayments", historyTarget?.id]}
-        fetchPayments={async (): Promise<PaymentHistoryRow[]> => {
-          const { data, error } = await getSupabaseBrowserClient()
-            .from("payable_payments")
-            .select("id, amount, date, bank_account_id")
-            .eq("payable_id", historyTarget?.id ?? "")
-            .order("date", { ascending: false });
-          if (error) throw error;
-          return data ?? [];
-        }}
+        fetchPayments={() =>
+          fetchRows<PaymentHistoryRow>("payable-payments", { payable: historyTarget?.id })
+        }
         canVoid={can(user?.type, PERMISSIONS.dataDelete)}
         voidTitle="Anular pago"
         voidDescription="Se eliminara el gasto del pago con sus comisiones, se restaurara el balance de la cuenta y el monto volvera a quedar pendiente."
