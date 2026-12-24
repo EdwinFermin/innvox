@@ -45,7 +45,7 @@ export async function createIncome(data: CreateIncomeData) {
 }
 
 export async function deleteIncome(id: string) {
-  await requireAuth();
+  await requirePermission(PERMISSIONS.dataDelete);
 
   const supabase = await getSupabaseServerClient();
 

@@ -828,6 +828,7 @@ export default function BankAccountDetailPage() {
         currency={account.currency}
         branchNameById={branchNameById}
         userNameById={userNameById}
+        canReverseTransfer={canManageSettings}
       />
       <PrintContainer
         account={account}

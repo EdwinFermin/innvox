@@ -1172,6 +1172,19 @@ export interface Database {
           p_created_by: string | null;
           p_lbtr_fee?: number;
           p_transfer_tax?: number;
+          p_date?: string | null;
+        };
+        Returns: undefined;
+      };
+      reverse_transfer: {
+        Args: {
+          p_bank_transaction_id: string;
+        };
+        Returns: undefined;
+      };
+      delete_bank_account: {
+        Args: {
+          p_bank_account_id: string;
         };
         Returns: undefined;
       };

@@ -159,7 +159,7 @@ async function validateCreateExpenseReferences(params: {
 }
 
 export async function deleteExpense(id: string) {
-  await requireAuth();
+  await requirePermission(PERMISSIONS.dataDelete);
 
   const supabase = await getSupabaseServerClient();
 

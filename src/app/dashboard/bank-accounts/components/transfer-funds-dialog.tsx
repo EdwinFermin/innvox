@@ -26,10 +26,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { getTodayDateKey } from "@/utils/dates";
 
 const schema = z.object({
   destinationAccountId: z.string().min(1, "Selecciona una cuenta destino"),
   amount: z.coerce.number().positive("El monto debe ser mayor a 0"),
+  date: z
+    .string()
+    .min(1, "La fecha es obligatoria")
+    .refine((value) => value <= getTodayDateKey(), "La fecha no puede estar en el futuro"),
   description: z.string().min(1, "La descripcion es obligatoria"),
 });
 
@@ -89,6 +94,7 @@ export function TransferFundsDialog({
     defaultValues: {
       destinationAccountId: "",
       amount: 0,
+      date: getTodayDateKey(),
       description: "",
     },
   });
@@ -99,6 +105,7 @@ export function TransferFundsDialog({
       reset({
         destinationAccountId: "",
         amount: initialAmount ?? 0,
+        date: getTodayDateKey(),
         description: initialDescription ?? "",
       });
       setIncludeLBTR(false);
@@ -153,6 +160,7 @@ export function TransferFundsDialog({
         destAccountId: values.destinationAccountId,
         amount: values.amount,
         description: values.description,
+        date: values.date === getTodayDateKey() ? undefined : values.date,
         lbtrFee: lbtr > 0 ? lbtr : undefined,
         transferTax: tax > 0 ? tax : undefined,
       });
@@ -260,6 +268,21 @@ export function TransferFundsDialog({
             {errors.amount ? (
               <p className="text-xs text-red-500">
                 {errors.amount.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Fecha</label>
+            <Input
+              type="date"
+              max={getTodayDateKey()}
+              {...register("date")}
+              disabled={isPending}
+            />
+            {errors.date ? (
+              <p className="text-xs text-red-500">
+                {errors.date.message}
               </p>
             ) : null}
           </div>
