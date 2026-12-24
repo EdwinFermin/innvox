@@ -49,7 +49,7 @@ import {
 import { useAuthStore } from "@/store/auth";
 import { SpinnerLabel } from "@/components/ui/spinner-label";
 import { getAccountBranchNames, isSafeAccountImageSrc } from "@/lib/bank-accounts";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { BankAccount } from "@/types/bank-account.types";
 import { BankTransaction, BankTransactionType } from "@/types/bank-transaction.types";
 import { useBankTransactions } from "@/hooks/use-bank-transactions";
@@ -370,30 +370,14 @@ export default function BankAccountDetailPage() {
   const canManageSettings = can(user?.type, PERMISSIONS.settingsManage);
   const canView = can(user?.type, PERMISSIONS.treasuryView);
 
-  // Fetch account details via Supabase browser client
+  // Fetch account details
   const { data: account, isLoading: isLoadingAccount } = useQuery({
     queryKey: ["bankAccount", accountId],
     queryFn: async (): Promise<BankAccount | null> => {
-      const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .select("*")
-        .eq("id", accountId)
-        .single();
-
-      if (error || !data) return null;
-
-      // Fetch branch associations from junction table
-      const { data: junctions } = await supabase
-        .from("bank_account_branches")
-        .select("branch_id")
-        .eq("bank_account_id", accountId);
-
-      const branch_ids = (junctions ?? []).map((j) => j.branch_id);
-
-      return { ...data, branch_ids } as BankAccount;
+      const [row] = await fetchRows<BankAccount>("bank-account", { id: accountId });
+      return row ?? null;
     },
-    enabled: !!accountId && !!user?.id,
+    enabled: !!accountId && !!user?.id && canView,
   });
 
   // Fetch transactions

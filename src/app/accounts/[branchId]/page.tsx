@@ -7,12 +7,10 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 
+import { getPublicBranchAccounts } from "@/actions/public-pages";
 import { Button } from "@/components/ui/button";
 import { SpinnerLabel } from "@/components/ui/spinner-label";
 import { isSafeAccountImageSrc } from "@/lib/bank-accounts";
-import {
-  fetchPublicBranchAccounts,
-} from "@/lib/public-accounts";
 
 function CopyAccountNumberButton({ accountNumber }: { accountNumber: string }) {
   const [copied, setCopied] = React.useState(false);
@@ -60,7 +58,7 @@ export default function PublicBranchAccountsPage() {
 
   const accountsQuery = useQuery({
     queryKey: ["public-branch-accounts", branchId],
-    queryFn: () => fetchPublicBranchAccounts(branchId),
+    queryFn: () => getPublicBranchAccounts(branchId),
     enabled: !!branchId,
   });
 

@@ -6,10 +6,9 @@ import { PackageCheck } from "lucide-react";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 
+import { getPendingBranchPayment, type PublicLinkPayment } from "@/actions/public-pages";
 import { Button } from "@/components/ui/button";
 import { SpinnerLabel } from "@/components/ui/spinner-label";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { LinkPayment } from "@/types/link-payment.types";
 
 const currencyFormatter = new Intl.NumberFormat("es-DO", {
   style: "currency",
@@ -25,28 +24,13 @@ export default function PublicBranchPaymentPage() {
 
   const pendingPaymentQuery = useQuery({
     queryKey: ["public-link-payment", branchId],
-    queryFn: async (): Promise<LinkPayment | null> => {
-      const supabase = getSupabaseBrowserClient();
-
-      const { data, error } = await supabase
-        .from("link_payments")
-        .select("*")
-        .eq("branch_id", branchId)
-        .eq("status", "pending")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      return data;
-    },
+    queryFn: () => getPendingBranchPayment(branchId),
     enabled: !!branchId,
   });
 
   const [isRedirecting, setIsRedirecting] = React.useState(false);
 
-  const handlePay = (payment: LinkPayment) => {
+  const handlePay = (payment: PublicLinkPayment) => {
     setIsRedirecting(true);
     window.location.assign(payment.payment_url);
   };

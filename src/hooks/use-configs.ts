@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import type { Json } from "@/lib/supabase/types";
 
 export type ConfigDocument = Record<string, unknown>;
@@ -13,13 +13,10 @@ export function useConfigs() {
   const queryResult = useQuery<ConfigsMap>({
     queryKey: ["configs"],
     queryFn: async () => {
-      const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase.from("configs").select("*");
-
-      if (error) throw error;
+      const rows = await fetchRows<{ key: string; value: Json }>("configs");
 
       const result: ConfigsMap = {};
-      for (const row of data ?? []) {
+      for (const row of rows) {
         const value = row.value as Record<string, Json> | null;
         result[row.key] = (value ?? {}) as ConfigDocument;
       }

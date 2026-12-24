@@ -10,10 +10,10 @@ import { Branch } from "@/types/branch.types";
 import {
   buildPublicAccountsLink,
   buildAccountsQrCodeUrl,
-  fetchPublicBranchAccounts,
   type PublicBankAccount,
 } from "@/lib/public-accounts";
 import { getAppBaseUrl } from "@/lib/link-payments";
+import { getPublicBranchAccounts } from "@/actions/public-pages";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,7 +64,7 @@ export function GenerateAccountsQrDialog({
   const branchName = selectedBranch?.name ?? branchId;
   const publicAccountsQuery = useQuery({
     queryKey: ["public-branch-accounts", branchId],
-    queryFn: () => fetchPublicBranchAccounts(branchId),
+    queryFn: () => getPublicBranchAccounts(branchId),
     enabled: !!branchId,
   });
   const publicAccounts = React.useMemo(

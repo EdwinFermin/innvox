@@ -37,10 +37,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
-        const supabase = getSupabaseAdminClient();
-
         const { data: authData, error: authError } =
-          await supabase.auth.signInWithPassword({
+          await getSupabaseAdminClient().auth.signInWithPassword({
             email: parsed.data.email,
             password: parsed.data.password,
           });
@@ -52,16 +50,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const uid = authData.user.id;
         const email = authData.user.email ?? parsed.data.email;
 
-        const { data: profile } = await supabase
-          .from("users")
-          .select("name, avatar, type, created_at")
-          .eq("id", uid)
-          .single();
+        // A client that has signed in sends the user's token instead of the
+        // service_role key, and that token cannot read any table.
+        const supabase = getSupabaseAdminClient();
 
-        const { data: branchRows } = await supabase
-          .from("user_branches")
-          .select("branch_id")
-          .eq("user_id", uid);
+        const [
+          { data: profile, error: profileError },
+          { data: branchRows, error: branchError },
+        ] = await Promise.all([
+          supabase
+            .from("users")
+            .select("name, avatar, type, created_at")
+            .eq("id", uid)
+            .maybeSingle(),
+          supabase.from("user_branches").select("branch_id").eq("user_id", uid),
+        ]);
+
+        // Never guess the role or the branches: an empty list means "all".
+        if (profileError || branchError) {
+          console.error("[auth] profile lookup failed", profileError ?? branchError);
+          return null;
+        }
 
         const branchIds = branchRows?.map((r) => r.branch_id) ?? [];
 

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { Client } from "@/types/client.types";
 import { TokenEvent } from "@/types/loyalty.types";
 
@@ -11,18 +11,8 @@ export function useLoyaltyClients(userId: string) {
   const queryResult = useQuery({
     queryKey: ["loyalty-clients", userId],
     queryFn: async (): Promise<Client[]> => {
-      const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("clients")
-        .select("*")
-        .order("name");
-
-      if (error) throw error;
-
-      return (data ?? []).map((row) => ({
-        ...row,
-        po_box: row.id,
-      })) as Client[];
+      const rows = await fetchRows<Client>("loyalty-clients");
+      return rows.map((row) => ({ ...row, po_box: row.id }));
     },
     enabled: !!userId,
   });
@@ -37,17 +27,8 @@ export function useTokenHistory(clientId: string) {
   const queryResult = useQuery({
     queryKey: ["token-history", clientId],
     queryFn: async (): Promise<TokenEvent[]> => {
-      const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("token_events")
-        .select("*")
-        .eq("client_id", clientId)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-
-      return (data ?? []) as TokenEvent[];
+      const rows = await fetchRows<TokenEvent>("token-events", { client: clientId });
+      return rows.slice(0, 50);
     },
     enabled: !!clientId,
   });

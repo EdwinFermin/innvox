@@ -1,37 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { accountSupportsBranch, normalizeBankAccount } from "@/lib/bank-accounts";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { AccountType, BankAccount } from "@/types/bank-account.types";
 
 const EMPTY_ACCOUNTS: BankAccount[] = [];
 
 async function fetchAccountsWithBranches(): Promise<BankAccount[]> {
-  const supabase = getSupabaseBrowserClient();
-
-  // Fetch accounts and branch junctions in parallel
-  const [accountsResult, junctionsResult] = await Promise.all([
-    supabase.from("bank_accounts").select("*"),
-    supabase.from("bank_account_branches").select("bank_account_id, branch_id"),
-  ]);
-
-  if (accountsResult.error) throw accountsResult.error;
-  if (junctionsResult.error) throw junctionsResult.error;
-
-  // Build a map of account_id -> branch_ids
-  const branchMap = new Map<string, string[]>();
-  for (const j of junctionsResult.data ?? []) {
-    const existing = branchMap.get(j.bank_account_id) ?? [];
-    existing.push(j.branch_id);
-    branchMap.set(j.bank_account_id, existing);
-  }
-
-  return (accountsResult.data ?? []).map((row) =>
-    normalizeBankAccount({
-      ...row,
-      branch_ids: branchMap.get(row.id) ?? [],
-    }),
-  );
+  const rows = await fetchRows<BankAccount>("bank-accounts");
+  return rows.map((row) => normalizeBankAccount(row));
 }
 
 export function useBankAccounts(

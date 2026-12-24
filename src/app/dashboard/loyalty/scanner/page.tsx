@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SpinnerLabel } from "@/components/ui/spinner-label";
 import { DashboardPageHeader } from "@/components/ui/dashboard-page-header";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { Client } from "@/types/client.types";
 import { TokenDots } from "../components/token-dots";
 import { RewardExpenseDialog } from "../components/reward-expense-dialog";
@@ -46,14 +46,7 @@ export default function ScannerPage() {
   const fetchClient = React.useCallback(async (clientId: string) => {
     setIsFetching(true);
     try {
-      const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("clients")
-        .select("*")
-        .eq("id", clientId)
-        .maybeSingle();
-
-      if (error) throw error;
+      const [data] = await fetchRows<Client>("client", { id: clientId });
 
       if (!data) {
         toast.error(`Cliente no encontrado: ${clientId}`);
@@ -62,7 +55,7 @@ export default function ScannerPage() {
 
       // Stop the scanner when a client is found
       await stopScanner();
-      setScannedClient({ ...data, po_box: data.id } as Client);
+      setScannedClient({ ...data, po_box: data.id });
     } catch {
       toast.error("Error al buscar el cliente");
     } finally {
