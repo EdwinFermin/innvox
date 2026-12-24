@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { PackageCheck } from "lucide-react";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 
-import { completeLinkPayment } from "@/actions/link-payments";
 import { Button } from "@/components/ui/button";
 import { SpinnerLabel } from "@/components/ui/spinner-label";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -45,12 +44,19 @@ export default function PublicBranchPaymentPage() {
     enabled: !!branchId,
   });
 
-  const payMutation = useMutation({
-    mutationFn: async (payment: LinkPayment) => {
-      await completeLinkPayment(payment.id);
-      window.location.assign(payment.payment_url);
-    },
-  });
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
+
+  const handlePay = (payment: LinkPayment) => {
+    setIsRedirecting(true);
+    window.location.assign(payment.payment_url);
+  };
+
+  // Coming back from the portal can restore this page from the browser cache.
+  React.useEffect(() => {
+    const handlePageShow = () => setIsRedirecting(false);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   const payment = pendingPaymentQuery.data;
   const isLoading = pendingPaymentQuery.isLoading;
@@ -125,10 +131,10 @@ export default function PublicBranchPaymentPage() {
 
                     <Button
                       className="h-14 w-full rounded-[0.55rem] bg-[#0f6b46] text-base font-semibold text-white shadow-lg shadow-[#0f6b46]/30 transition hover:bg-[#0c593b]"
-                      disabled={payMutation.isPending}
-                      onClick={() => payMutation.mutate(payment)}
+                      disabled={isRedirecting}
+                      onClick={() => handlePay(payment)}
                     >
-                      {payMutation.isPending ? "Redirigiendo..." : "Pagar ahora"}
+                      {isRedirecting ? "Redirigiendo..." : "Pagar ahora"}
                     </Button>
 
                     <p className="text-xs leading-5 text-[#748680]">

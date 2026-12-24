@@ -7,7 +7,6 @@ import { DashboardChartSkeleton } from "@/components/dashboard/dashboard-loading
 import { ErrorState } from "@/components/ui/error-state";
 import { mapError } from "@/lib/error-messages";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useInvoices } from "@/hooks/use-invoices";
 import { useIncomes } from "@/hooks/use-incomes";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useAuthStore } from "@/store/auth";
@@ -36,7 +35,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   extractDateOnlyKey,
   getTodayDateKey,
-  getTimestampDateKey,
   parseDateOnly,
 } from "@/utils/dates";
 
@@ -68,13 +66,6 @@ export function ChartAreaInteractive() {
   const user = useAuthStore((state) => state.user);
   const userId = user?.id ?? "";
   const {
-    data: invoices,
-    isLoading: invoicesLoading,
-    isError: invoicesError,
-    error: invoicesErrorValue,
-    refetch: refetchInvoices,
-  } = useInvoices(userId);
-  const {
     data: incomes,
     isLoading: incomesLoading,
     isError: incomesError,
@@ -99,15 +90,6 @@ export function ChartAreaInteractive() {
   const dailyRollups = React.useMemo(() => {
     const incomeTotals = new Map<string, number>();
     const expenseTotals = new Map<string, number>();
-
-    invoices?.forEach((invoice) => {
-      const key = getTimestampDateKey(invoice.created_at);
-      if (!key) return;
-      incomeTotals.set(
-        key,
-        (incomeTotals.get(key) ?? 0) + Number(invoice.amount ?? 0)
-      );
-    });
 
     incomes?.forEach((income) => {
       const key = extractDateOnlyKey(income.date);
@@ -137,7 +119,7 @@ export function ChartAreaInteractive() {
       expense: expenseTotals.get(date) ?? 0,
       net: (incomeTotals.get(date) ?? 0) - (expenseTotals.get(date) ?? 0),
     }));
-  }, [expenses, incomes, invoices]);
+  }, [expenses, incomes]);
 
   const referenceDate = React.useMemo(() => parseDateOnly(getTodayDateKey()), []);
 
@@ -207,11 +189,10 @@ export function ChartAreaInteractive() {
     };
   }, [filteredData]);
 
-  const isError = invoicesError || incomesError || expensesError;
+  const isError = incomesError || expensesError;
   // First truthy error in the spec's listed hook order.
-  const firstError = invoicesErrorValue ?? incomesErrorValue ?? expensesErrorValue;
+  const firstError = incomesErrorValue ?? expensesErrorValue;
   const retryAll = () => {
-    refetchInvoices();
     refetchIncomes();
     refetchExpenses();
   };
@@ -232,7 +213,7 @@ export function ChartAreaInteractive() {
     );
   }
 
-  if (!userId || invoicesLoading || incomesLoading || expensesLoading) {
+  if (!userId || incomesLoading || expensesLoading) {
     return <DashboardChartSkeleton />;
   }
 

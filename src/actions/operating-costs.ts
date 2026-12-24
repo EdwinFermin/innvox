@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireAuth, requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -134,7 +134,7 @@ export async function toggleOperatingCostActive(
 }
 
 export async function deleteOperatingCost(id: string) {
-  await requirePermission(PERMISSIONS.dataDelete);
+  await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
 
@@ -155,7 +155,7 @@ export async function deleteOperatingCost(id: string) {
 // ---------------------------------------------------------------------------
 
 export async function generateAlerts() {
-  await requireAuth();
+  await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
 

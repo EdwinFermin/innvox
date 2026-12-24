@@ -84,6 +84,10 @@ const typeColor: Record<RowType, string> = {
   CXP: "bg-amber-100 text-amber-800",
 };
 
+// Collections and payments already exist as incomes/expenses, so only the
+// outstanding balance may count towards the profit.
+const isSettled = (status: string | null) => (status ?? "").toLowerCase() === "pagado";
+
 export default function ProfitReportPage() {
   const { user } = useAuthStore();
   const { data: branches } = useBranches(
@@ -138,6 +142,10 @@ export default function ProfitReportPage() {
       });
     });
     receivables.forEach((r) => {
+      const outstanding = isSettled(r.status)
+        ? 0
+        : Number(r.amount || 0) - Number(r.paid_amount || 0);
+      if (outstanding <= 0) return;
       const d = parseDateOnly(r.due_date);
       if (!d) return;
       list.push({
@@ -145,12 +153,13 @@ export default function ProfitReportPage() {
         type: "CXC",
         branchId: r.branch_id ?? undefined,
         name: r.name,
-        amount: Number(r.amount || 0),
+        amount: outstanding,
         date: d,
         description: r.description ?? "",
       });
     });
     payables.forEach((p) => {
+      if (isSettled(p.status)) return;
       const d = parseDateOnly(p.due_date);
       if (!d) return;
       list.push({
@@ -319,7 +328,7 @@ export default function ProfitReportPage() {
     () => ({
       title: "Reporte de utilidades",
       description:
-        "Resumen de ingresos, gastos, cuentas por cobrar y cuentas por pagar.",
+        "Resumen de ingresos, gastos y saldos pendientes por cobrar y por pagar.",
       dateRangeLabel,
       branchLabel,
       totals,
@@ -353,11 +362,11 @@ export default function ProfitReportPage() {
         <DashboardPageHeader
           eyebrow="Reportes"
           title="Reporte de utilidades"
-          description="Resumen de ingresos, gastos, cuentas por cobrar y cuentas por pagar."
+          description="Ingresos menos gastos, más lo que falta por cobrar y menos lo que falta por pagar."
           stats={[
             { label: "Ingresos", value: currency.format(totals.ingresos), tone: "positive" },
             { label: "Gastos", value: currency.format(totals.gastos), tone: "warning" },
-            { label: "CxC", value: currency.format(totals.cxc) },
+            { label: "Pendiente (CxC − CxP)", value: currency.format(totals.cxc - totals.cxp) },
             { label: "Utilidad", value: currency.format(totals.utilidad), tone: totals.utilidad >= 0 ? "positive" : "warning" },
           ]}
           actions={
@@ -436,7 +445,7 @@ export default function ProfitReportPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Transacciones</CardTitle>
-              <p className="text-sm text-muted-foreground">Ingresos, gastos, CxC y CxP dentro del rango.</p>
+              <p className="text-sm text-muted-foreground">Ingresos, gastos y saldos pendientes de CxC y CxP dentro del rango.</p>
             </div>
             <div className="print-hidden">
               <DropdownMenu>

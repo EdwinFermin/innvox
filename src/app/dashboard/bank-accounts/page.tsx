@@ -405,6 +405,7 @@ export default function BankAccountsPage() {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const canManageSettings = can(user?.type, PERMISSIONS.settingsManage);
+  const canView = can(user?.type, PERMISSIONS.treasuryView);
   const canDelete = can(user?.type, PERMISSIONS.dataDelete);
 
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -560,8 +561,11 @@ export default function BankAccountsPage() {
   }, [branches, branchFilter, currencyFilter, searchQuery, statusFilter, typeFilter]);
 
   const columns = React.useMemo(
-    () => getColumns(invalidate, canDelete),
-    [invalidate, canDelete],
+    () =>
+      getColumns(invalidate, canDelete).filter(
+        (column) => canManageSettings || column.id !== "actions",
+      ),
+    [invalidate, canDelete, canManageSettings],
   );
 
   const [sorting, setSorting] = React.useState<SortingState>([
@@ -611,7 +615,7 @@ export default function BankAccountsPage() {
     setBranchFilter("all");
   }, []);
 
-  if (!canManageSettings) {
+  if (!canView) {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
@@ -649,7 +653,7 @@ export default function BankAccountsPage() {
         actions={
           <>
             <GenerateAccountsQrDialog branches={branches} />
-            <NewBankAccountDialog />
+            {canManageSettings ? <NewBankAccountDialog /> : null}
           </>
         }
       />
@@ -801,9 +805,9 @@ export default function BankAccountsPage() {
                   <Button variant="outline" onClick={resetFilters}>
                     Limpiar filtros
                   </Button>
-                ) : (
+                ) : canManageSettings ? (
                   <NewBankAccountDialog />
-                )
+                ) : null
               }
             />
           ) : isMobile ? (
@@ -850,6 +854,7 @@ export default function BankAccountsPage() {
                       </div>
                     </div>
 
+                    {canManageSettings ? (
                     <div className="flex items-center justify-end gap-2">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -910,6 +915,7 @@ export default function BankAccountsPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+                    ) : null}
                   </CardContent>
                 </Card>
               ))}

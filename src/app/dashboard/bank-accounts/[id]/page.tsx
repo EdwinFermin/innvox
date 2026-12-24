@@ -368,6 +368,7 @@ export default function BankAccountDetailPage() {
   const { data: branches } = useBranches(user?.id || "", allowedBranchIds);
   const { data: users } = useUsers();
   const canManageSettings = can(user?.type, PERMISSIONS.settingsManage);
+  const canView = can(user?.type, PERMISSIONS.treasuryView);
 
   // Fetch account details via Supabase browser client
   const { data: account, isLoading: isLoadingAccount } = useQuery({
@@ -511,15 +512,18 @@ export default function BankAccountDetailPage() {
   }, [filteredTransactions]);
 
   const columns = React.useMemo(
-    () => getColumns(account?.currency || "DOP", handleOpenTransfer, branchNameById),
-    [account?.currency, handleOpenTransfer, branchNameById]
+    () =>
+      getColumns(account?.currency || "DOP", handleOpenTransfer, branchNameById).filter(
+        (column) => canManageSettings || (column.id !== "select" && column.id !== "actions"),
+      ),
+    [account?.currency, handleOpenTransfer, branchNameById, canManageSettings]
   );
   const { print, PrintContainer } = usePrintBankAccountDetail();
 
   const table = useReactTable({
     data: filteredTransactions,
     columns,
-    enableRowSelection: (row) => canTransferTransaction(row.original),
+    enableRowSelection: (row) => canManageSettings && canTransferTransaction(row.original),
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
@@ -569,7 +573,7 @@ export default function BankAccountDetailPage() {
     await print();
   }, [print]);
 
-  if (!canManageSettings) {
+  if (!canView) {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
@@ -707,6 +711,8 @@ export default function BankAccountDetailPage() {
       </div>
 
       <div className="dashboard-panel flex flex-wrap gap-2 px-4 py-4">
+        {canManageSettings ? (
+          <>
         <Button variant="outline" className="rounded-2xl" onClick={() => setEditOpen(true)}>
           Editar cuenta
         </Button>
@@ -728,6 +734,8 @@ export default function BankAccountDetailPage() {
               void queryClient.invalidateQueries({ queryKey: ["bankAccounts"] });
             }}
           />
+        ) : null}
+          </>
         ) : null}
         <Button variant="outline" className="rounded-2xl" onClick={() => setPrintDialogOpen(true)}>
           <Printer className="mr-2 h-4 w-4" />

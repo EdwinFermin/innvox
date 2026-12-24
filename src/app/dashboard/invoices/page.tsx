@@ -97,16 +97,24 @@ export default function InvoicesPage() {
     setVisibilityScope("mine");
   }, [currentUser?.type]);
 
-  const filteredInvoices = React.useMemo(() => {
-    if (visibilityScope !== "mine") {
-      return invoices;
-    }
+  const [searchQuery, setSearchQuery] = React.useState("");
 
-    return invoices.filter(
-      (invoice) =>
-        (invoice.created_by ?? invoice.user_id) === currentUser?.id,
-    );
-  }, [invoices, currentUser?.id, visibilityScope]);
+  const filteredInvoices = React.useMemo(() => {
+    const search = searchQuery.trim().toLowerCase();
+
+    return invoices.filter((invoice) => {
+      if (
+        visibilityScope === "mine" &&
+        (invoice.created_by ?? invoice.user_id) !== currentUser?.id
+      ) {
+        return false;
+      }
+
+      return [invoice.id, invoice.ncf, invoice.client_name].some((value) =>
+        (value ?? "").toLowerCase().includes(search),
+      );
+    });
+  }, [invoices, currentUser?.id, searchQuery, visibilityScope]);
 
   const invoiceSummary = React.useMemo(() => {
     const total = filteredInvoices.reduce((acc, invoice) => acc + Number(invoice.amount || 0), 0);
@@ -126,6 +134,11 @@ export default function InvoicesPage() {
   const [selectedInvoice, setSelectedInvoice] = React.useState<Invoice | null>(
     null,
   );
+  const printInvoice = (invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+    // Wait for the hidden receipt to render before printing it.
+    setTimeout(() => print(), 200);
+  };
   const [invoiceToEdit, setInvoiceToEdit] = React.useState<Invoice | null>(
     null,
   );
@@ -281,10 +294,7 @@ export default function InvoicesPage() {
                 Editar
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => {
-                  setSelectedInvoice(row.original);
-                  setTimeout(() => print(), 200);
-                }}
+                onClick={() => printInvoice(row.original)}
               >
                 Imprimir
               </DropdownMenuItem>
@@ -342,16 +352,8 @@ export default function InvoicesPage() {
           <NewInvoiceDialog
             invoice={invoiceToEdit}
             onEditDone={() => setInvoiceToEdit(null)}
-            onSuccess={({ id, mode }) => {
-              if (mode === "create") {
-                const printableInvoice = invoices.find((inv) => inv.id === id);
-                if (printableInvoice) {
-                  setSelectedInvoice(printableInvoice);
-                  setTimeout(() => print(), 200);
-                } else {
-                  queryClient.invalidateQueries({ queryKey: ["invoices"] });
-                }
-              }
+            onSuccess={({ invoice }) => {
+              if (invoice) printInvoice(invoice);
             }}
           />
         }
@@ -360,11 +362,9 @@ export default function InvoicesPage() {
         table={table}
         columnLabels={columnLabels}
         isMobile={isMobile}
-        searchValue={(table.getColumn("id")?.getFilterValue() as string) ?? ""}
-        onSearchChange={(event) =>
-          table.getColumn("id")?.setFilterValue(event.target.value)
-        }
-        searchPlaceholder="Buscar facturas…"
+        searchValue={searchQuery}
+        onSearchChange={(event) => setSearchQuery(event.target.value)}
+        searchPlaceholder="Buscar por número, NCF o cliente…"
         searchAriaLabel="Buscar facturas"
       />
       {isError ? (
@@ -408,11 +408,9 @@ export default function InvoicesPage() {
                     description="Registra la primera para verla aquí."
                     action={
                       <NewInvoiceDialog
-                        onSuccess={() =>
-                          queryClient.invalidateQueries({
-                            queryKey: ["invoices"],
-                          })
-                        }
+                        onSuccess={({ invoice }) => {
+                          if (invoice) printInvoice(invoice);
+                        }}
                       />
                     }
                   />
@@ -423,9 +421,7 @@ export default function InvoicesPage() {
                     description="Ajusta o limpia el filtro."
                     action={
                       <Button
-                        onClick={() =>
-                          table.getColumn("id")?.setFilterValue("")
-                        }
+                        onClick={() => setSearchQuery("")}
                       >
                         Limpiar búsqueda
                       </Button>

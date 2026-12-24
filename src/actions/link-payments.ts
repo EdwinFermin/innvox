@@ -35,7 +35,11 @@ export async function createLinkPayment(data: CreateLinkPaymentData) {
   revalidatePath("/dashboard/link-de-pago");
 }
 
+// Staff confirm the payment by hand: the external portal does not notify us, so
+// a customer opening the link must never be enough to complete it.
 export async function completeLinkPayment(id: string) {
+  await requireAuth();
+
   const supabase = await getSupabaseServerClient();
 
   const { error } = await supabase
@@ -44,7 +48,8 @@ export async function completeLinkPayment(id: string) {
       status: "completed",
       completed_at: new Date().toISOString(),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("status", "pending");
 
   if (error) {
     throw new Error(

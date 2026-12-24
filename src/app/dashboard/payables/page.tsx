@@ -94,7 +94,7 @@ const matchesSearch = (payable: Payable, search: string) => {
   const normalizedSearch = search.toLowerCase().trim();
   if (!normalizedSearch) return true;
 
-  return [payable.id, payable.name, payable.description, payable.amount]
+  return [payable.friendly_id, payable.name, payable.description, payable.amount]
     .map((value) => String(value ?? "").toLowerCase())
     .some((value) => value.includes(normalizedSearch));
 };
@@ -314,7 +314,11 @@ export default function PayablesPage() {
   }, [statusFilter]);
 
   const payablesSummary = React.useMemo(() => {
-    const total = filteredPayables.reduce((acc, payable) => acc + Number(payable.amount || 0), 0);
+    const total = filteredPayables.reduce(
+      (acc, payable) =>
+        (payable.status ?? "").toLowerCase() === "pagado" ? acc : acc + Number(payable.amount || 0),
+      0,
+    );
     const pending = filteredPayables.filter((payable) => (payable.status ?? "").toLowerCase() === "pendiente").length;
 
     return { total, pending };

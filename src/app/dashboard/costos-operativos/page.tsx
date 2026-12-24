@@ -353,6 +353,7 @@ export default function OperatingCostsPage() {
   const { user } = useAuthStore();
   const userId = user?.id ?? "";
   const isAdmin = can(user?.type, PERMISSIONS.settingsManage);
+  const canView = can(user?.type, PERMISSIONS.treasuryView);
   const canDeleteItems = can(user?.type, PERMISSIONS.dataDelete);
   const allowedBranchIds = user?.type === "USER" ? user?.branch_ids : undefined;
 
@@ -483,13 +484,16 @@ export default function OperatingCostsPage() {
           setEditingCost(cost);
           setEditDialogOpen(true);
         },
-      ),
-    [branchNameById, expenseTypeNameById, canDeleteItems, handleToggleActive, handleDelete],
+      ).filter((column) => isAdmin || column.id !== "actions"),
+    [branchNameById, expenseTypeNameById, isAdmin, canDeleteItems, handleToggleActive, handleDelete],
   );
 
   // Alert columns
   const alertColumns = React.useMemo(
-    () => getAlertColumns(branchNameById, isAdmin, handleCompleteAlert),
+    () =>
+      getAlertColumns(branchNameById, isAdmin, handleCompleteAlert).filter(
+        (column) => isAdmin || column.id !== "actions",
+      ),
     [branchNameById, isAdmin, handleCompleteAlert],
   );
 
@@ -526,7 +530,7 @@ export default function OperatingCostsPage() {
 
   const isLoading = !userId || costsLoading || alertsLoading;
 
-  if (!isAdmin) {
+  if (!canView) {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
@@ -549,7 +553,7 @@ export default function OperatingCostsPage() {
           { label: "Alertas pendientes", value: String(pendingAlerts.length), tone: pendingAlerts.length > 0 ? "warning" : "neutral" },
           { label: "Vencidas", value: String(overdueAlerts.length), tone: overdueAlerts.length > 0 ? "warning" : "neutral" },
         ]}
-        actions={<NewOperatingCostDialog />}
+        actions={isAdmin ? <NewOperatingCostDialog /> : undefined}
       />
 
       {/* Filters */}
@@ -601,6 +605,7 @@ export default function OperatingCostsPage() {
             <TabsTrigger value="costs">Costos operativos</TabsTrigger>
             <TabsTrigger value="alerts">Alertas</TabsTrigger>
           </TabsList>
+          {isAdmin ? (
           <Button
             variant="outline"
             size="sm"
@@ -611,6 +616,7 @@ export default function OperatingCostsPage() {
             <RefreshCw className={`mr-1 h-4 w-4 ${generateAlertsMutation.isPending ? "animate-spin" : ""}`} />
             Generar alertas
           </Button>
+          ) : null}
         </div>
 
         {/* Costs Tab */}
@@ -708,7 +714,7 @@ export default function OperatingCostsPage() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={alertColumns.length} className="h-24 text-center">
-                      No se encontraron alertas. Usa &quot;Generar alertas&quot; para crear las próximas.
+                      No se encontraron alertas.{isAdmin ? ' Usa "Generar alertas" para crear las próximas.' : ""}
                     </TableCell>
                   </TableRow>
                 )}

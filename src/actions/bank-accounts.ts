@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireAuth } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards";
+import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
@@ -58,7 +59,7 @@ interface WithdrawFundsData {
 }
 
 export async function createBankAccount(data: CreateBankAccountData) {
-  const session = await requireAuth();
+  const session = await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
@@ -109,7 +110,7 @@ export async function updateBankAccount(
   id: string,
   data: UpdateBankAccountData,
 ) {
-  await requireAuth();
+  await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
 
@@ -171,7 +172,7 @@ export async function updateBankAccount(
 }
 
 export async function deleteBankAccount(id: string) {
-  await requireAuth();
+  await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
 
@@ -200,7 +201,7 @@ export async function deleteBankAccount(id: string) {
 }
 
 export async function toggleBankAccountActive(id: string, isActive: boolean) {
-  await requireAuth();
+  await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
 
@@ -219,7 +220,7 @@ export async function toggleBankAccountActive(id: string, isActive: boolean) {
 }
 
 export async function transferFunds(data: TransferFundsData) {
-  const session = await requireAuth();
+  const session = await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
@@ -242,7 +243,7 @@ export async function transferFunds(data: TransferFundsData) {
 }
 
 export async function adjustBalance(data: AdjustBalanceData) {
-  const session = await requireAuth();
+  const session = await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
@@ -262,7 +263,7 @@ export async function adjustBalance(data: AdjustBalanceData) {
 }
 
 export async function withdrawFunds(data: WithdrawFundsData) {
-  const session = await requireAuth();
+  const session = await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);

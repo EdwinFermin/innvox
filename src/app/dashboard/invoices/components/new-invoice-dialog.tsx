@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import z from "zod";
 
-import { createInvoice } from "@/actions/invoices";
+import { createInvoice, updateInvoice } from "@/actions/invoices";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,7 @@ type NewInvoiceFormValues = z.input<typeof newInvoiceSchema>;
 type DialogMode = "create" | "edit";
 
 interface NewInvoiceDialogProps {
-  onSuccess: (payload: { id: string; mode: DialogMode }) => void;
+  onSuccess: (payload: { invoice: Invoice | null; mode: DialogMode }) => void;
   invoice?: Invoice | null;
   onEditDone?: () => void;
 }
@@ -137,33 +137,62 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: NewInvoiceFormValues) => {
-      const isEditing = Boolean(invoice);
-      const invoiceId = isEditing && invoice ? invoice.id : generateInvoiceNumber();
-      const invoiceUserId = invoice?.user_id || user?.id;
-
-      if (!invoiceUserId) {
-        throw new Error("No se encontro el usuario autenticado.");
-      }
-
-      await createInvoice({
-        id: invoiceId,
-        invoiceType: "FISCAL",
-        clientId: data.client,
-        description: data.description,
+      const amounts = {
         amount: Number(data.amount) || 0,
         montoExento: Number(data.montoExento) || 0,
         montoGravado: Number(data.montoGravado) || 0,
         itbis: Number(data.itbis) || 0,
-        userId: invoiceUserId,
+      };
+
+      if (invoice) {
+        await updateInvoice({
+          id: invoice.id,
+          clientId: data.client,
+          description: data.description,
+          ...amounts,
+        });
+
+        return { invoice: null, mode: "edit" as DialogMode };
+      }
+
+      if (!user?.id) {
+        throw new Error("No se encontro el usuario autenticado.");
+      }
+
+      const invoiceId = generateInvoiceNumber();
+      const created = await createInvoice({
+        id: invoiceId,
+        invoiceType: "FISCAL",
+        clientId: data.client,
+        description: data.description,
+        ...amounts,
+        userId: user.id,
       });
 
-      return { id: invoiceId, mode: (isEditing ? "edit" : "create") as DialogMode };
+      const createdInvoice: Invoice = {
+        id: invoiceId,
+        invoice_type: "FISCAL",
+        ncf: created.ncf,
+        client_id: data.client,
+        description: data.description,
+        amount: amounts.amount,
+        monto_exento: amounts.montoExento,
+        monto_gravado: amounts.montoGravado,
+        itbis: amounts.itbis,
+        created_at: created.createdAt,
+        user_id: user.id,
+        created_by: created.createdBy,
+        client_name: clients.find((client) => client.id === data.client)?.name ?? "",
+        user_name: user.name ?? "",
+      };
+
+      return { invoice: createdInvoice, mode: "create" as DialogMode };
     },
-    onSuccess: ({ id, mode }) => {
+    onSuccess: ({ invoice: savedInvoice, mode }) => {
       toast.success(mode === "edit" ? "Factura actualizada exitosamente" : "Factura creada exitosamente");
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       handleClose();
-      onSuccess({ id, mode });
+      onSuccess({ invoice: savedInvoice, mode });
     },
     onError: (error: Error) => {
       toast.error(error?.message || "Ocurrio un error inesperado.");

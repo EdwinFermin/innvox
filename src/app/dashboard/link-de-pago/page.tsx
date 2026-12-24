@@ -28,6 +28,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -52,7 +53,7 @@ import { PERMISSIONS } from "@/lib/auth/permissions";
 import { useAuthStore } from "@/store/auth";
 import { LinkPayment } from "@/types/link-payment.types";
 import { useLinkPayments } from "@/hooks/use-link-payments";
-import { deleteLinkPayment } from "@/actions/link-payments";
+import { completeLinkPayment, deleteLinkPayment } from "@/actions/link-payments";
 
 import { GenerateBranchQrDialog } from "./components/generate-branch-qr-dialog";
 import { NewLinkPaymentDialog } from "./components/new-link-payment-dialog";
@@ -136,7 +137,8 @@ const getColumns = (
     ),
   },
   {
-    accessorKey: "branch_id",
+    id: "branch_id",
+    accessorFn: (row) => branchNameById[row.branch_id] ?? row.branch_id,
     header: ({ column }) => (
       <Button
         variant="ghost"
@@ -268,6 +270,27 @@ const getColumns = (
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Acciones</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {row.row.original.status === "pending" && (
+            <ConfirmDialog
+              title="Marcar como pagado"
+              description={`Confirma que recibiste ${currencyFormatter.format(Number(row.row.original.amount || 0))} del link ${row.row.original.friendly_id}. El cliente dejará de verlo.`}
+              confirmLabel="Marcar como pagado"
+              onConfirm={async () => {
+                try {
+                  await completeLinkPayment(row.row.original.id);
+                  toast.success("Link marcado como pagado");
+                  queryClient.invalidateQueries({ queryKey: ["linkPayments"] });
+                } catch (error) {
+                  toast.error("No se pudo marcar el link como pagado");
+                  throw error;
+                }
+              }}
+            >
+              <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
+                Marcar como pagado
+              </DropdownMenuItem>
+            </ConfirmDialog>
+          )}
           {canDelete && (
             <ConfirmDialog
               title="Eliminar link de pago"

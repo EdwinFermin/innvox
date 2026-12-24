@@ -96,7 +96,7 @@ const matchesSearch = (receivable: Receivable, search: string) => {
   const normalizedSearch = search.toLowerCase().trim();
   if (!normalizedSearch) return true;
 
-  return [receivable.id, receivable.name, receivable.description, receivable.amount]
+  return [receivable.friendly_id, receivable.name, receivable.description, receivable.amount]
     .map((value) => String(value ?? "").toLowerCase())
     .some((value) => value.includes(normalizedSearch));
 };

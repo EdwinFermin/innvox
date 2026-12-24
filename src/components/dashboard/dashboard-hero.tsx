@@ -22,6 +22,12 @@ const currencyFormatter = new Intl.NumberFormat("es-DO", {
   maximumFractionDigits: 2,
 });
 
+const usdFormatter = new Intl.NumberFormat("es-DO", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 2,
+});
+
 // Discriminated trend result driving the hero trend badges.
 // previous > 0 → signed % to 1 decimal; previous === 0 && actual > 0 → "Nuevo";
 // both 0 → no badge.
@@ -94,7 +100,11 @@ export function DashboardHero() {
   const previousMonthKey = `${previousMonthDate.getFullYear()}-${`${previousMonthDate.getMonth() + 1}`.padStart(2, "0")}`;
 
   const totals = React.useMemo(() => {
-    const balance = bankAccounts.reduce((acc, account) => acc + Number(account.current_balance || 0), 0);
+    // Balances in different currencies must never be added together.
+    const balances = { DOP: 0, USD: 0 };
+    bankAccounts.forEach((account) => {
+      balances[account.currency] += Number(account.current_balance || 0);
+    });
     const monthIncome = incomes.reduce((acc, income) => {
       return getDateOnlyMonthKey(income.date) === currentMonthKey
         ? acc + Number(income.amount || 0)
@@ -127,7 +137,7 @@ export function DashboardHero() {
     }, 0);
 
     return {
-      balance,
+      balances,
       monthIncome,
       monthExpense,
       netFlow: monthIncome - monthExpense,
@@ -198,6 +208,7 @@ export function DashboardHero() {
     );
   }
 
+  const hasUsdAccounts = bankAccounts.some((account) => account.currency === "USD");
   const facturacionTrend = computeTrend(totals.facturacionMes, totals.facturacionPrev);
   const netFlowTrend = computeTrend(totals.netFlow, totals.prevNetFlow);
 
@@ -215,8 +226,13 @@ export function DashboardHero() {
           <div className="space-y-2">
             <p className="text-sm uppercase tracking-[0.24em] text-white/64">Balance total disponible</p>
             <div className="text-[clamp(2.2rem,1.6rem+2vw,4rem)] font-semibold tracking-[-0.05em] text-white">
-              {currencyFormatter.format(totals.balance)}
+              {currencyFormatter.format(totals.balances.DOP)}
             </div>
+            {hasUsdAccounts ? (
+              <div className="text-xl font-semibold tabular-nums text-white">
+                {usdFormatter.format(totals.balances.USD)}
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-3 text-sm text-white/78">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 backdrop-blur-sm">
                 <Landmark className="size-4" aria-hidden="true" />

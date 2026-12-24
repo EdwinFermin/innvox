@@ -7,6 +7,7 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     PERMISSIONS.usersManage,
     PERMISSIONS.branchesManage,
     PERMISSIONS.settingsManage,
+    PERMISSIONS.treasuryView,
     PERMISSIONS.dataDelete,
     PERMISSIONS.clientsCreate,
     PERMISSIONS.loyaltyAccess,
@@ -17,6 +18,7 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   ],
   ACCOUNTANT: [
     PERMISSIONS.dataDelete,
+    PERMISSIONS.treasuryView,
   ],
 };
 
