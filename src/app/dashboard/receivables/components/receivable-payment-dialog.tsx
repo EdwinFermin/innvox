@@ -46,6 +46,8 @@ export function ReceivablePaymentDialog({
   const outstanding = receivable
     ? receivable.amount - receivable.paid_amount
     : 0;
+  // A receivable created by a withdrawal is money coming back, not an income.
+  const isRefund = !!receivable?.source_bank_transaction_id;
 
   const schema = React.useMemo(
     () =>
@@ -54,11 +56,13 @@ export function ReceivablePaymentDialog({
           .number()
           .positive("El monto debe ser mayor a 0")
           .max(outstanding, "El cobro excede el saldo pendiente"),
-        incomeTypeId: z.string().min(1, "El tipo de ingreso es obligatorio"),
+        incomeTypeId: isRefund
+          ? z.string()
+          : z.string().min(1, "El tipo de ingreso es obligatorio"),
         bankAccountId: z.string().min(1, "La cuenta financiera es obligatoria"),
         date: z.string().min(1, "La fecha es obligatoria"),
       }),
-    [outstanding],
+    [outstanding, isRefund],
   );
 
   type Values = z.infer<typeof schema>;
@@ -120,7 +124,7 @@ export function ReceivablePaymentDialog({
       await payReceivable({
         receivableId: receivable.id,
         amount: values.amount,
-        incomeTypeId: values.incomeTypeId,
+        incomeTypeId: isRefund ? null : values.incomeTypeId,
         bankAccountId: values.bankAccountId,
         date: values.date,
       });
@@ -188,30 +192,37 @@ export function ReceivablePaymentDialog({
             ) : null}
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Tipo de ingreso</label>
-            <Select
-              value={watch("incomeTypeId")}
-              onValueChange={(val) =>
-                setValue("incomeTypeId", val, { shouldValidate: true })
-              }
-              disabled={isPending}
-            >
-              <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
-                <SelectValue placeholder="Selecciona un tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                {incomeTypes.map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    {type.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.incomeTypeId ? (
-              <p className="text-xs text-red-500">{errors.incomeTypeId.message}</p>
-            ) : null}
-          </div>
+          {isRefund ? (
+            <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+              Esta cuenta por cobrar nacio de un retiro. El cobro se registra como
+              deposito en la cuenta, no como ingreso.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Tipo de ingreso</label>
+              <Select
+                value={watch("incomeTypeId")}
+                onValueChange={(val) =>
+                  setValue("incomeTypeId", val, { shouldValidate: true })
+                }
+                disabled={isPending}
+              >
+                <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectValue placeholder="Selecciona un tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {incomeTypes.map((type) => (
+                    <SelectItem key={type.id} value={type.id}>
+                      {type.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.incomeTypeId ? (
+                <p className="text-xs text-red-500">{errors.incomeTypeId.message}</p>
+              ) : null}
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="text-sm font-medium">Cuenta financiera</label>

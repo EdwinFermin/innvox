@@ -21,7 +21,7 @@ interface CreateReceivableData {
 interface PayReceivableData {
   receivableId: string;
   amount: number;
-  incomeTypeId: string;
+  incomeTypeId?: string | null;
   bankAccountId: string;
   date: string;
 }
@@ -37,7 +37,7 @@ export async function createReceivable(data: CreateReceivableData) {
     client_id: data.client_id,
     name: data.name,
     amount: data.amount,
-    paid_amount: 0,
+    paid_amount: data.status.toLowerCase() === "pagado" ? data.amount : 0,
     due_date: dateOnlyToISOString(data.due_date),
     description: data.description ?? null,
     status: data.status,
@@ -62,7 +62,7 @@ export async function payReceivable(data: PayReceivableData) {
   const { error } = await supabase.rpc("pay_receivable", {
     p_receivable_id: data.receivableId,
     p_amount: data.amount,
-    p_income_type_id: data.incomeTypeId,
+    p_income_type_id: data.incomeTypeId ?? null,
     p_bank_account_id: data.bankAccountId,
     p_date: dateOnlyToISOString(data.date),
     p_created_by: createdBy,
@@ -77,10 +77,42 @@ export async function payReceivable(data: PayReceivableData) {
   revalidatePath("/dashboard/bank-accounts");
 }
 
+export async function voidReceivablePayment(paymentId: string) {
+  await requirePermission(PERMISSIONS.dataDelete);
+
+  const supabase = await getSupabaseServerClient();
+
+  const { error } = await supabase.rpc("void_receivable_payment", {
+    p_payment_id: paymentId,
+  });
+
+  if (error) {
+    throw new Error(`Error al anular el cobro: ${error.message}`);
+  }
+
+  revalidatePath("/dashboard/receivables");
+  revalidatePath("/dashboard/transactions/incomes");
+  revalidatePath("/dashboard/bank-accounts");
+}
+
 export async function deleteReceivable(id: string) {
   await requirePermission(PERMISSIONS.dataDelete);
 
   const supabase = await getSupabaseServerClient();
+
+  const { count, error: paymentsError } = await supabase
+    .from("receivable_payments")
+    .select("id", { count: "exact", head: true })
+    .eq("receivable_id", id);
+
+  if (paymentsError) {
+    throw new Error(`Error al validar los cobros: ${paymentsError.message}`);
+  }
+  if ((count ?? 0) > 0) {
+    throw new Error(
+      "La cuenta por cobrar tiene cobros registrados. Anula los cobros antes de eliminarla.",
+    );
+  }
 
   const { error } = await supabase
     .from("receivables")
