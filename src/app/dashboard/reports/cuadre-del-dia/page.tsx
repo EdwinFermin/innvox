@@ -47,7 +47,7 @@ import { usePrintDailyClose } from "@/hooks/use-print-daily-close";
 import { useAuthStore } from "@/store/auth";
 import type { Currency } from "@/types/bank-account.types";
 import { mapError } from "@/lib/error-messages";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { formatDateOnly, getDateInputValue, getTodayDateKey } from "@/utils/dates";
 
 function formatMoney(currency: Currency, amount: number) {
@@ -169,19 +169,11 @@ export default function DailyCloseReportPage() {
 
   const { data: cashMovements = EMPTY_CASH_MOVEMENTS } = useQuery({
     queryKey: ["dailyCloseCashMovements", pettyCashAccountIds, selectedDate],
-    queryFn: async (): Promise<DailyCloseCashMovementInput[]> => {
-      const { data, error } = await getSupabaseBrowserClient()
-        .from("bank_transactions")
-        .select("id, bank_account_id, type, amount, description, date")
-        .in("bank_account_id", pettyCashAccountIds)
-        .in("type", ["transfer_in", "transfer_out", "deposit", "withdrawal"])
-        .is("linked_income_id", null)
-        .is("linked_expense_id", null)
-        .gte("date", shiftDateKey(selectedDate, -1))
-        .lt("date", shiftDateKey(selectedDate, 2));
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () =>
+      fetchRows<DailyCloseCashMovementInput>("cash-movements", {
+        start: shiftDateKey(selectedDate, -1),
+        end: shiftDateKey(selectedDate, 2),
+      }),
     enabled: !!selectedDate && pettyCashAccountIds.length > 0,
   });
 

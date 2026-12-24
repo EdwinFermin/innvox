@@ -225,6 +225,41 @@ export const DATA_RESOURCES = {
     },
   },
 
+  // Petty-cash movements with no income or expense behind them, for the daily
+  // close. Limited to petty cash so it does not need treasury.view.
+  "cash-movements": {
+    load: async ({ supabase, params, from, to }) => {
+      const start = params.get("start");
+      const end = params.get("end");
+      if (!start || !end) throw new Error("Missing param: start / end");
+
+      const { data: accounts, error: accountsError } = await supabase
+        .from("bank_accounts")
+        .select("id")
+        .eq("account_type", "petty_cash");
+      if (accountsError) throw accountsError;
+
+      const accountIds = (accounts ?? []).map((account) => account.id);
+      if (accountIds.length === 0) return { rows: [], total: 0 };
+
+      const { data, error, count } = await supabase
+        .from("bank_transactions")
+        .select("id, bank_account_id, type, amount, description, date", { count: "exact" })
+        .in("bank_account_id", accountIds)
+        .in("type", ["transfer_in", "transfer_out", "deposit", "withdrawal"])
+        .is("linked_income_id", null)
+        .is("linked_expense_id", null)
+        .gte("date", start)
+        .lt("date", end)
+        .order("date", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+
+      return { rows: (data ?? []) as Row[], total: count ?? 0 };
+    },
+  },
+
   // Everyone needs names to show who recorded something; emails, roles and
   // branches are only for whoever manages users.
   users: {
