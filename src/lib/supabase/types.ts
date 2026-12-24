@@ -688,7 +688,8 @@ export interface Database {
         Row: {
           id: string;
           receivable_id: string;
-          income_id: string;
+          income_id: string | null;
+          bank_transaction_id: string | null;
           bank_account_id: string;
           amount: number;
           date: string;
@@ -698,7 +699,8 @@ export interface Database {
         Insert: {
           id?: string;
           receivable_id: string;
-          income_id: string;
+          income_id?: string | null;
+          bank_transaction_id?: string | null;
           bank_account_id: string;
           amount: number;
           date: string;
@@ -708,7 +710,8 @@ export interface Database {
         Update: {
           id?: string;
           receivable_id?: string;
-          income_id?: string;
+          income_id?: string | null;
+          bank_transaction_id?: string | null;
           bank_account_id?: string;
           amount?: number;
           date?: string;
@@ -724,6 +727,7 @@ export interface Database {
           branch_id: string | null;
           name: string;
           amount: number;
+          paid_amount: number;
           due_date: string;
           description: string | null;
           status: string;
@@ -736,6 +740,7 @@ export interface Database {
           branch_id?: string | null;
           name: string;
           amount: number;
+          paid_amount?: number;
           due_date: string;
           description?: string | null;
           status: string;
@@ -748,9 +753,43 @@ export interface Database {
           branch_id?: string | null;
           name?: string;
           amount?: number;
+          paid_amount?: number;
           due_date?: string;
           description?: string | null;
           status?: string;
+          created_at?: string;
+          created_by?: string | null;
+        };
+        Relationships: [];
+      };
+      payable_payments: {
+        Row: {
+          id: string;
+          payable_id: string;
+          expense_id: string;
+          bank_account_id: string;
+          amount: number;
+          date: string;
+          created_at: string;
+          created_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          payable_id: string;
+          expense_id: string;
+          bank_account_id: string;
+          amount: number;
+          date: string;
+          created_at?: string;
+          created_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          payable_id?: string;
+          expense_id?: string;
+          bank_account_id?: string;
+          amount?: number;
+          date?: string;
           created_at?: string;
           created_by?: string | null;
         };
@@ -1214,16 +1253,41 @@ export interface Database {
         Args: {
           p_receivable_id: string;
           p_amount: number;
-          p_income_type_id: string;
+          p_income_type_id: string | null;
           p_bank_account_id: string;
           p_date: string;
           p_created_by: string;
         };
-        Returns: string;
+        Returns: string | null;
       };
       generate_ncf: {
         Args: Record<string, never>;
         Returns: string;
+      };
+      pay_payable: {
+        Args: {
+          p_payable_id: string;
+          p_amount: number;
+          p_expense_type_id: string;
+          p_bank_account_id: string;
+          p_date: string;
+          p_created_by?: string | null;
+          p_lbtr_fee?: number;
+          p_transfer_tax?: number;
+        };
+        Returns: string;
+      };
+      void_receivable_payment: {
+        Args: {
+          p_payment_id: string;
+        };
+        Returns: undefined;
+      };
+      void_payable_payment: {
+        Args: {
+          p_payment_id: string;
+        };
+        Returns: undefined;
       };
       delete_financial_movement: {
         Args: {

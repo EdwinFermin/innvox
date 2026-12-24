@@ -56,7 +56,12 @@ import {
   ListVisibilityControl,
   type VisibilityScope,
 } from "@/components/ui/list-visibility-control";
-import { deleteReceivable } from "@/actions/receivables";
+import { deleteReceivable, voidReceivablePayment } from "@/actions/receivables";
+import {
+  PaymentHistoryDialog,
+  type PaymentHistoryRow,
+} from "@/components/dashboard/payment-history-dialog";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { formatDateOnly, parseDateOnly } from "@/utils/dates";
 
 const columnLabels: Record<string, string> = {
@@ -105,7 +110,8 @@ const getColumns = (
   queryClient: QueryClient,
   userNameById: Record<string, string>,
   canDelete: boolean,
-  onPay: (receivable: Receivable) => void
+  onPay: (receivable: Receivable) => void,
+  onViewPayments: (receivable: Receivable) => void
 ): ColumnDef<Receivable>[] => [
   {
     accessorKey: "friendly_id",
@@ -236,6 +242,13 @@ const getColumns = (
           >
             Registrar cobro
           </button>
+          <button
+            type="button"
+            onClick={() => onViewPayments(row.row.original)}
+            className="w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent"
+          >
+            Ver cobros
+          </button>
           {canDelete && (
             <ConfirmDialog
               title="Eliminar cuenta por cobrar"
@@ -278,6 +291,7 @@ export default function ReceivablesPage() {
   const { data: users } = useUsers();
   const queryClient = useQueryClient();
   const [payTarget, setPayTarget] = React.useState<Receivable | null>(null);
+  const [historyTarget, setHistoryTarget] = React.useState<Receivable | null>(null);
 
   React.useEffect(() => {
     if (user?.type === "ADMIN") {
@@ -351,6 +365,7 @@ export default function ReceivablesPage() {
         userNameById,
         can(user?.type, PERMISSIONS.dataDelete),
         setPayTarget,
+        setHistoryTarget,
       ),
     [queryClient, userNameById, user?.type]
   );
@@ -529,6 +544,25 @@ export default function ReceivablesPage() {
         onOpenChange={(open) => {
           if (!open) setPayTarget(null);
         }}
+      />
+      <PaymentHistoryDialog
+        open={!!historyTarget}
+        onOpenChange={(open) => {
+          if (!open) setHistoryTarget(null);
+        }}
+        title="Cobros registrados"
+        subtitle={historyTarget?.name}
+        emptyLabel="Esta cuenta por cobrar no tiene cobros."
+        queryKey={["receivablePayments", historyTarget?.id]}
+        fetchPayments={() =>
+          fetchRows<PaymentHistoryRow>("receivable-payments", { receivable: historyTarget?.id })
+        }
+        canVoid={can(user?.type, PERMISSIONS.dataDelete)}
+        voidTitle="Anular cobro"
+        voidDescription="Se eliminara el movimiento del cobro, se restaurara el balance de la cuenta y el monto volvera a quedar pendiente."
+        voidSuccessLabel="Cobro anulado"
+        onVoid={voidReceivablePayment}
+        invalidateKeys={["receivables", "incomes", "bankAccounts", "bankTransactions"]}
       />
     </div>
   );

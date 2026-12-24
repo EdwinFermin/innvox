@@ -44,6 +44,7 @@ import { useAuthStore } from "@/store/auth";
 import { usePayables } from "@/hooks/use-payables";
 import { Payable } from "@/types/payable.types";
 import { NewPayableDialog } from "./components/new-payable-dialog";
+import { PayablePaymentDialog } from "./components/payable-payment-dialog";
 import { can } from "@/lib/auth/can";
 import { mapError } from "@/lib/error-messages";
 import { PERMISSIONS } from "@/lib/auth/permissions";
@@ -55,13 +56,19 @@ import {
   ListVisibilityControl,
   type VisibilityScope,
 } from "@/components/ui/list-visibility-control";
-import { deletePayable } from "@/actions/payables";
+import { deletePayable, voidPayablePayment } from "@/actions/payables";
+import {
+  PaymentHistoryDialog,
+  type PaymentHistoryRow,
+} from "@/components/dashboard/payment-history-dialog";
+import { fetchRows } from "@/lib/data/fetch-rows";
 import { formatDateOnly, parseDateOnly } from "@/utils/dates";
 
 const columnLabels: Record<string, string> = {
   id: "ID",
   name: "Nombre",
   amount: "Monto",
+  outstanding: "Pendiente",
   due_date: "Vencimiento",
   status: "Estado",
   description: "Descripción",
@@ -102,7 +109,9 @@ const matchesSearch = (payable: Payable, search: string) => {
 const getColumns = (
   queryClient: QueryClient,
   userNameById: Record<string, string>,
-  canDelete: boolean
+  canDelete: boolean,
+  onPay: (payable: Payable) => void,
+  onViewPayments: (payable: Payable) => void
 ): ColumnDef<Payable>[] => [
   {
     accessorKey: "friendly_id",
@@ -140,6 +149,27 @@ const getColumns = (
     cell: ({ row }) => (
       <div className="text-right font-medium">
         {currencyFormatter.format(Number(row.original.amount || 0))}
+      </div>
+    ),
+  },
+  {
+    id: "outstanding",
+    accessorFn: (row) => Number(row.amount || 0) - Number(row.paid_amount || 0),
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        className="w-full justify-end px-0 hover:bg-transparent"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      >
+        Pendiente
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }) => (
+      <div className="text-right font-medium">
+        {currencyFormatter.format(
+          Number(row.original.amount || 0) - Number(row.original.paid_amount || 0),
+        )}
       </div>
     ),
   },
@@ -204,6 +234,21 @@ const getColumns = (
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Acciones</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <button
+            type="button"
+            disabled={(row.row.original.status ?? "").toLowerCase() === "pagado"}
+            onClick={() => onPay(row.row.original)}
+            className="w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Registrar pago
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewPayments(row.row.original)}
+            className="w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent"
+          >
+            Ver pagos
+          </button>
           {canDelete && (
             <ConfirmDialog
               title="Eliminar cuenta por pagar"
@@ -247,6 +292,8 @@ export default function PayablesPage() {
   const { data: payables, isLoading, isError, error, refetch } = usePayables(user?.id || "");
   const { data: users } = useUsers();
   const queryClient = useQueryClient();
+  const [payTarget, setPayTarget] = React.useState<Payable | null>(null);
+  const [historyTarget, setHistoryTarget] = React.useState<Payable | null>(null);
 
   // Settle-once flag: flips true the first time data finishes loading and never
   // resets, so the content-settle entrance (motion-polish R2) plays exactly once
@@ -316,10 +363,10 @@ export default function PayablesPage() {
   const payablesSummary = React.useMemo(() => {
     const total = filteredPayables.reduce(
       (acc, payable) =>
-        (payable.status ?? "").toLowerCase() === "pagado" ? acc : acc + Number(payable.amount || 0),
+        acc + (Number(payable.amount || 0) - Number(payable.paid_amount || 0)),
       0,
     );
-    const pending = filteredPayables.filter((payable) => (payable.status ?? "").toLowerCase() === "pendiente").length;
+    const pending = filteredPayables.filter((payable) => (payable.status ?? "").toLowerCase() !== "pagado").length;
 
     return { total, pending };
   }, [filteredPayables]);
@@ -330,6 +377,8 @@ export default function PayablesPage() {
         queryClient,
         userNameById,
         can(user?.type, PERMISSIONS.dataDelete),
+        setPayTarget,
+        setHistoryTarget,
       ),
     [queryClient, userNameById, user?.type]
   );
@@ -506,6 +555,33 @@ export default function PayablesPage() {
         />
       </div>
       )}
+
+      <PayablePaymentDialog
+        payable={payTarget}
+        open={!!payTarget}
+        onOpenChange={(open) => {
+          if (!open) setPayTarget(null);
+        }}
+      />
+      <PaymentHistoryDialog
+        open={!!historyTarget}
+        onOpenChange={(open) => {
+          if (!open) setHistoryTarget(null);
+        }}
+        title="Pagos registrados"
+        subtitle={historyTarget?.name}
+        emptyLabel="Esta cuenta por pagar no tiene pagos."
+        queryKey={["payablePayments", historyTarget?.id]}
+        fetchPayments={() =>
+          fetchRows<PaymentHistoryRow>("payable-payments", { payable: historyTarget?.id })
+        }
+        canVoid={can(user?.type, PERMISSIONS.dataDelete)}
+        voidTitle="Anular pago"
+        voidDescription="Se eliminara el gasto del pago con sus comisiones, se restaurara el balance de la cuenta y el monto volvera a quedar pendiente."
+        voidSuccessLabel="Pago anulado"
+        onVoid={voidPayablePayment}
+        invalidateKeys={["payables", "expenses", "bankAccounts", "bankTransactions"]}
+      />
     </div>
   );
 }
