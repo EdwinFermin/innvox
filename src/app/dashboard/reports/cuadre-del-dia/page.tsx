@@ -199,7 +199,7 @@ export default function DailyCloseReportPage() {
         }
       />
 
-      <Card className="overflow-hidden rounded-[1.4rem] border-border/70 shadow-[0_18px_44px_-32px_rgba(15,23,42,0.24)]">
+      <Card className="overflow-hidden rounded-2xl border-border/70">
         <CardContent className="grid gap-4 p-5 md:grid-cols-[1fr_1fr_auto]">
           <div className="space-y-2">
             <label className="text-sm font-medium">Fecha</label>
@@ -253,7 +253,7 @@ export default function DailyCloseReportPage() {
           onRetry={retryAll}
         />
       ) : (
-      <Card className={`overflow-hidden rounded-[1.4rem] border-border/70 shadow-[0_18px_44px_-32px_rgba(15,23,42,0.24)] ${settleClass}`}>
+      <Card className={`overflow-hidden rounded-2xl border-border/70 ${settleClass}`}>
         <CardHeader>
           <CardTitle>Movimientos del día</CardTitle>
           <CardDescription>

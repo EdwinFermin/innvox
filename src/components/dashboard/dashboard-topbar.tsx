@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Sparkles } from "lucide-react";
 
 const pageTitles: Record<string, { title: string; subtitle: string }> = {
   "/dashboard": {
@@ -59,15 +58,12 @@ export function DashboardTopbar() {
   const meta = resolvePageMeta(pathname);
 
   return (
-    <div className="dashboard-panel sticky top-0 z-30 overflow-hidden border-b border-border/70 px-4 py-3 backdrop-blur-xl sm:px-6">
+    <div className="px-1 pt-2">
       <div className="flex flex-col gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-primary">
-            <Sparkles className="size-3.5" aria-hidden="true" />
-            Innvox workspace
-          </div>
-          <div className="mt-2 flex flex-col gap-1">
-            <h1 className="text-pretty text-xl font-semibold tracking-[-0.03em] text-foreground sm:text-2xl">
+          <p className="text-sm text-muted-foreground">Innvox workspace</p>
+          <div className="mt-1 flex flex-col gap-1">
+            <h1 className="text-pretty text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               {meta.title}
             </h1>
             <p className="truncate text-sm text-muted-foreground">{meta.subtitle}</p>

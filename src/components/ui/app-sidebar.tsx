@@ -243,7 +243,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton
               size="lg"
               asChild
-              className="h-auto rounded-[1.4rem] border border-sidebar-border/70 bg-sidebar/80 px-3 py-3 shadow-[0_16px_40px_-28px_rgba(15,23,42,0.28)]"
+              className="h-auto rounded-2xl border border-sidebar-border/70 bg-sidebar/80 px-3 py-3"
             >
               <Link href="/dashboard" className="flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -269,13 +269,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             Acciones rápidas
           </SidebarGroupLabel>
           <SidebarGroupContent>
-            <div className="rounded-[1.25rem] border border-sidebar-border/70 bg-sidebar/80 p-2 shadow-[0_16px_36px_-28px_rgba(15,23,42,0.28)]">
+            <div className="rounded-2xl border border-sidebar-border/70 bg-sidebar/80 p-2">
               <SidebarMenuSub className="m-0 space-y-1 border-l-0 p-0">
                 {quickActions.map((action) => (
                   <SidebarMenuSubItem key={action.title}>
                     <SidebarMenuSubButton
                       asChild
-                      className="h-auto rounded-[1rem] border border-transparent px-3 py-3 transition-all hover:border-primary/20 hover:bg-primary/5 hover:text-foreground"
+                      className="h-auto rounded-2xl border border-transparent px-3 py-3 transition-all hover:border-primary/20 hover:bg-primary/5 hover:text-foreground"
                     >
                       <Link href={action.url} className="flex items-center gap-3">
                         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${action.iconClassName}`}>

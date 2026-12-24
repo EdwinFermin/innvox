@@ -658,7 +658,7 @@ export default function BankAccountsPage() {
         }
       />
 
-      <Card className="overflow-hidden rounded-[1.9rem] border-border/70 shadow-[0_20px_52px_-34px_rgba(15,23,42,0.24)]">
+      <Card className="overflow-hidden rounded-2xl border-border/70">
         <CardContent className="px-5 py-1">
           <div>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -779,7 +779,7 @@ export default function BankAccountsPage() {
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden rounded-[1.9rem] border-border/70 shadow-[0_20px_52px_-34px_rgba(15,23,42,0.24)]">
+      <Card className="overflow-hidden rounded-2xl border-border/70">
         <CardContent className="px-2 pt-0 pb-2">
           {isError ? (
             <ErrorState

@@ -37,6 +37,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand-deep: var(--brand-deep);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -52,6 +53,7 @@
   --popover: oklch(0.995 0.005 118);
   --popover-foreground: oklch(0.27 0.026 202);
   --primary: oklch(0.52 0.114 191);
+  --brand-deep: oklch(0.36 0.066 196);
   --primary-foreground: oklch(0.985 0.01 190);
   --secondary: oklch(0.958 0.007 220);
   --secondary-foreground: oklch(0.32 0.026 202);
@@ -63,10 +65,10 @@
   --border: oklch(0.892 0.009 220);
   --input: oklch(0.892 0.009 220);
   --ring: oklch(0.6 0.11 191);
-  --chart-1: oklch(0.72 0.156 188);
+  --chart-1: oklch(0.55 0.11 191);
   --chart-2: oklch(0.79 0.155 154);
   --chart-3: oklch(0.74 0.142 90);
-  --chart-4: oklch(0.66 0.151 28);
+  --chart-4: oklch(0.66 0.16 45);
   --chart-5: oklch(0.55 0.108 220);
   --sidebar: oklch(0.989 0.004 220);
   --sidebar-foreground: oklch(0.28 0.022 202);
@@ -85,8 +87,9 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.21 0.006 285.885);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.648 0.2 131.684);
-  --primary-foreground: oklch(0.986 0.031 120.757);
+  --primary: oklch(0.74 0.115 188);
+  --brand-deep: oklch(0.31 0.055 196);
+  --primary-foreground: oklch(0.2 0.03 200);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.274 0.006 286.033);
@@ -96,20 +99,20 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.405 0.101 131.063);
-  --chart-1: oklch(0.871 0.15 154.449);
-  --chart-2: oklch(0.723 0.219 149.579);
-  --chart-3: oklch(0.627 0.194 149.214);
-  --chart-4: oklch(0.527 0.154 150.069);
-  --chart-5: oklch(0.448 0.119 151.328);
+  --ring: oklch(0.6 0.1 188);
+  --chart-1: oklch(0.74 0.115 188);
+  --chart-2: oklch(0.79 0.155 154);
+  --chart-3: oklch(0.8 0.14 90);
+  --chart-4: oklch(0.74 0.15 50);
+  --chart-5: oklch(0.68 0.108 220);
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.768 0.233 130.85);
-  --sidebar-primary-foreground: oklch(0.986 0.031 120.757);
+  --sidebar-primary: oklch(0.74 0.115 188);
+  --sidebar-primary-foreground: oklch(0.2 0.03 200);
   --sidebar-accent: oklch(0.274 0.006 286.033);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.405 0.101 131.063);
+  --sidebar-ring: oklch(0.6 0.1 188);
 }
 
 
@@ -126,11 +129,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(circle at top left, color-mix(in oklch, var(--primary) 10%, transparent), transparent 28%),
-      radial-gradient(circle at top right, color-mix(in oklch, var(--chart-2) 12%, transparent), transparent 26%),
-      linear-gradient(180deg, color-mix(in oklch, var(--background) 96%, var(--card)) 0%, var(--background) 100%);
-    background-attachment: fixed;
     min-height: 100vh;
     touch-action: manipulation;
   }
@@ -147,15 +145,15 @@
   }
 
   .dashboard-panel {
-    @apply rounded-[1rem] border border-border/70 bg-card/88 shadow-[0_18px_48px_-28px_rgba(15,23,42,0.24)] backdrop-blur-xl dark:shadow-[0_18px_48px_-28px_rgba(0,0,0,0.4)];
+    @apply rounded-2xl border border-border bg-card;
   }
 
   .dashboard-soft-panel {
-    @apply rounded-[1rem] border border-border/60 bg-background/72 shadow-[0_12px_36px_-24px_rgba(15,23,42,0.18)] backdrop-blur dark:shadow-[0_12px_36px_-24px_rgba(0,0,0,0.35)];
+    @apply rounded-2xl border border-border bg-background;
   }
 
   .dashboard-table-frame {
-    @apply overflow-hidden rounded-[1rem] border border-border/70 bg-card/92 shadow-[0_18px_48px_-34px_rgba(15,23,42,0.18)] dark:shadow-[0_18px_48px_-34px_rgba(0,0,0,0.4)];
+    @apply overflow-hidden rounded-2xl border border-border bg-card tabular-nums;
   }
 
   .dashboard-grid {
@@ -163,7 +161,7 @@
   }
 
   .dashboard-dialog-content {
-    @apply rounded-[1.9rem] border border-border/70 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.08),transparent_24%),linear-gradient(180deg,var(--card),var(--card))] p-0 shadow-[0_30px_90px_-34px_rgba(15,23,42,0.32)];
+    @apply overflow-x-hidden rounded-2xl border border-border bg-card p-0 shadow-xl;
   }
 
   .dashboard-dialog-header {
@@ -195,11 +193,11 @@
   }
 
   .dashboard-form-card {
-    @apply min-w-0 rounded-[1.25rem] border border-border/70 bg-muted/70 p-4 shadow-sm;
+    @apply min-w-0 rounded-xl border border-border bg-muted/70 p-4;
   }
 
   .dashboard-info-surface {
-    @apply rounded-[1rem] border border-border/60 bg-muted/85 p-4;
+    @apply rounded-xl border border-border bg-muted/85 p-4;
   }
 }
 

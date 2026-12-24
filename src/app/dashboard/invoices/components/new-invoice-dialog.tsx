@@ -237,7 +237,7 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
               <div className="dashboard-form-card grid gap-4">
                 <div className="dashboard-field">
                   <label className="dashboard-field-label">Tipo de factura</label>
-                  <p className="dashboard-field-hint rounded-[1rem] border border-border/60 bg-background/80 p-4 leading-6">
+                  <p className="dashboard-field-hint rounded-2xl border border-border/60 bg-background/80 p-4 leading-6">
                     Factura con valor fiscal y calculo automático de montos exentos, gravados e ITBIS.
                   </p>
                 </div>
@@ -297,7 +297,7 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
                 </div>
 
                 <div className="grid gap-3 md:grid-cols-3">
-                  <div className="flex h-full flex-col rounded-[1rem] border border-border/60 bg-background/80 p-4">
+                  <div className="flex h-full flex-col rounded-2xl border border-border/60 bg-background/80 p-4">
                     <div className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                       Monto exento ({excentoPercentage || 0}%)
                     </div>
@@ -309,7 +309,7 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
                       />
                     </div>
                   </div>
-                  <div className="flex h-full flex-col rounded-[1rem] border border-border/60 bg-background/80 p-4">
+                  <div className="flex h-full flex-col rounded-2xl border border-border/60 bg-background/80 p-4">
                     <div className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                       Monto gravado ({gravadoPercentage || 0}%)
                     </div>
@@ -321,7 +321,7 @@ export function NewInvoiceDialog({ onSuccess, invoice, onEditDone }: NewInvoiceD
                       />
                     </div>
                   </div>
-                  <div className="flex h-full flex-col rounded-[1rem] border border-border/60 bg-background/80 p-4">
+                  <div className="flex h-full flex-col rounded-2xl border border-border/60 bg-background/80 p-4">
                     <div className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                       ITBIS ({itbisPercentage || 0}%)
                     </div>

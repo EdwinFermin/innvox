@@ -301,7 +301,7 @@ export function NewBankAccountDialog() {
               {accountType === "bank" ? (
                 <>
                   <div className="dashboard-field-label">Sucursales</div>
-                  <div className="flex max-h-48 flex-wrap gap-2 overflow-auto rounded-[1rem] border border-border/70 bg-background/85 p-3">
+                  <div className="flex max-h-48 flex-wrap gap-2 overflow-auto rounded-2xl border border-border/70 bg-background/85 p-3">
                     {branches.map((branch) => (
                       <label
                         key={branch.id}
@@ -366,7 +366,7 @@ export function NewBankAccountDialog() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-4 rounded-[1rem] border border-dashed border-border/70 bg-muted/15 p-4 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-border/70 bg-muted/15 p-4 sm:flex-row sm:items-center">
                 <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border/70 bg-background shadow-sm">
                   {previewUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -437,7 +437,7 @@ export function NewBankAccountDialog() {
             </div>
 
             {accountType === "bank" && (
-              <label className="dashboard-form-card flex cursor-pointer items-center gap-3 rounded-[1.25rem] hover:bg-muted/40">
+              <label className="dashboard-form-card flex cursor-pointer items-center gap-3 rounded-2xl hover:bg-muted/40">
                 <Checkbox
                   checked={watch("isPublic")}
                   onCheckedChange={(val) =>

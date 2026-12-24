@@ -1,371 +1,215 @@
 "use client";
 
 import * as React from "react";
-import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { DashboardChartSkeleton } from "@/components/dashboard/dashboard-loading";
-import { ErrorState } from "@/components/ui/error-state";
-import { mapError } from "@/lib/error-messages";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useIncomes } from "@/hooks/use-incomes";
-import { useExpenses } from "@/hooks/use-expenses";
-import { useAuthStore } from "@/store/auth";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ErrorState } from "@/components/ui/error-state";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import {
-  extractDateOnlyKey,
-  getTodayDateKey,
-  parseDateOnly,
-} from "@/utils/dates";
-
-export const description = "An interactive area chart";
+import { useExpenses } from "@/hooks/use-expenses";
+import { useIncomes } from "@/hooks/use-incomes";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { mapError } from "@/lib/error-messages";
+import { formatCompact, formatMoney } from "@/lib/format-currency";
+import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store/auth";
+import { extractDateOnlyKey, getTodayDateKey, parseDateOnly } from "@/utils/dates";
 
 const chartConfig = {
-  growth: {
-    label: "Crecimiento neto",
-    color: "#0f766e",
-  },
-  income: {
-    label: "Ingresos acumulados",
-    color: "#0ea5e9",
-  },
-  expense: {
-    label: "Gastos acumulados",
-    color: "#f97316",
-  },
+  income: { label: "Ingresos", color: "var(--chart-1)" },
+  expense: { label: "Gastos", color: "var(--chart-4)" },
 } satisfies ChartConfig;
 
-const currencyFormatter = new Intl.NumberFormat("es-DO", {
-  style: "currency",
-  currency: "DOP",
-  maximumFractionDigits: 0,
-});
+// `step` is how many days each bar covers.
+const RANGES = {
+  "7d": { label: "7 días", buckets: 7, step: 1 },
+  "30d": { label: "30 días", buckets: 30, step: 1 },
+  "90d": { label: "13 semanas", buckets: 13, step: 7 },
+} as const;
+
+type RangeKey = keyof typeof RANGES;
+
+const DAY_MS = 86400000;
+
+const formatDay = (key: string) =>
+  parseDateOnly(key)?.toLocaleDateString("es-DO", { month: "short", day: "numeric" }) ?? key;
 
 export function ChartAreaInteractive() {
   const isMobile = useIsMobile();
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuthStore();
   const userId = user?.id ?? "";
-  const {
-    data: incomes,
-    isLoading: incomesLoading,
-    isError: incomesError,
-    error: incomesErrorValue,
-    refetch: refetchIncomes,
-  } = useIncomes(userId);
-  const {
-    data: expenses,
-    isLoading: expensesLoading,
-    isError: expensesError,
-    error: expensesErrorValue,
-    refetch: refetchExpenses,
-  } = useExpenses(userId);
-  const [timeRange, setTimeRange] = React.useState("90d");
+  const incomesQuery = useIncomes(userId);
+  const expensesQuery = useExpenses(userId);
+  const incomes = incomesQuery.data;
+  const expenses = expensesQuery.data;
+  const [range, setRange] = React.useState<RangeKey>("30d");
 
   React.useEffect(() => {
-    if (isMobile) {
-      setTimeRange("7d");
-    }
+    if (isMobile) setRange("7d");
   }, [isMobile]);
 
-  const dailyRollups = React.useMemo(() => {
-    const incomeTotals = new Map<string, number>();
-    const expenseTotals = new Map<string, number>();
+  const today = getTodayDateKey();
+  const { step } = RANGES[range];
 
-    incomes?.forEach((income) => {
-      const key = extractDateOnlyKey(income.date);
-      if (!key) return;
-      incomeTotals.set(
-        key,
-        (incomeTotals.get(key) ?? 0) + Number(income.amount ?? 0)
-      );
-    });
-
-    expenses?.forEach((expense) => {
-      const key = extractDateOnlyKey(expense.date);
-      if (!key) return;
-      expenseTotals.set(
-        key,
-        (expenseTotals.get(key) ?? 0) + Number(expense.amount ?? 0)
-      );
-    });
-
-    const allDates = Array.from(
-      new Set([...incomeTotals.keys(), ...expenseTotals.keys()])
-    ).sort();
-
-    return allDates.map((date) => ({
-      date,
-      income: incomeTotals.get(date) ?? 0,
-      expense: expenseTotals.get(date) ?? 0,
-      net: (incomeTotals.get(date) ?? 0) - (expenseTotals.get(date) ?? 0),
+  const data = React.useMemo(() => {
+    const { buckets, step: bucketDays } = RANGES[range];
+    const end = Date.parse(`${today}T00:00:00Z`);
+    const start = end - (buckets * bucketDays - 1) * DAY_MS;
+    // Every bucket exists even without movements, so gaps read as zero.
+    const result = Array.from({ length: buckets }, (_, index) => ({
+      date: new Date(start + index * bucketDays * DAY_MS).toISOString().slice(0, 10),
+      income: 0,
+      expense: 0,
     }));
-  }, [expenses, incomes]);
 
-  const referenceDate = React.useMemo(() => parseDateOnly(getTodayDateKey()), []);
-
-  const filteredData = React.useMemo(() => {
-    let daysToSubtract = 90;
-    if (timeRange === "30d") {
-      daysToSubtract = 30;
-    } else if (timeRange === "7d") {
-      daysToSubtract = 7;
-    }
-
-    if (!referenceDate) return [];
-
-    const startDate = new Date(referenceDate);
-    startDate.setDate(startDate.getDate() - daysToSubtract);
-
-    return dailyRollups.filter((item) => {
-      const pointDate = parseDateOnly(item.date);
-      if (!pointDate) return false;
-      return pointDate >= startDate && pointDate <= referenceDate;
-    });
-  }, [dailyRollups, referenceDate, timeRange]);
-
-  const growthData = React.useMemo(() => {
-    return filteredData.reduce<
-      Array<
-        (typeof filteredData)[number] & {
-          growth: number;
-        }
-      >
-    >((acc, item) => {
-      const prev = acc.at(-1);
-      const incomeRunning = (prev?.income ?? 0) + item.income;
-      const expenseRunning = (prev?.expense ?? 0) + item.expense;
-      const netRunning = (prev?.growth ?? 0) + item.net;
-
-      acc.push({
-        ...item,
-        income: incomeRunning,
-        expense: expenseRunning,
-        growth: netRunning,
-      });
-      return acc;
-    }, []);
-  }, [filteredData]);
-
-  const periodSummary = React.useMemo(() => {
-    const incomeTotal = filteredData.reduce((acc, item) => acc + item.income, 0);
-    const expenseTotal = filteredData.reduce((acc, item) => acc + item.expense, 0);
-    const netTotal = incomeTotal - expenseTotal;
-
-    const strongestDay = filteredData.reduce<(typeof filteredData)[number] | null>(
-      (best, item) => {
-        if (!best || item.net > best.net) {
-          return item;
-        }
-        return best;
-      },
-      null,
-    );
-
-    return {
-      incomeTotal,
-      expenseTotal,
-      netTotal,
-      strongestDay,
+    const add = (date: string, amount: number, field: "income" | "expense") => {
+      const key = extractDateOnlyKey(date);
+      if (!key) return;
+      const time = Date.parse(`${key}T00:00:00Z`);
+      if (time < start || time > end) return;
+      result[Math.floor((time - start) / (bucketDays * DAY_MS))][field] += Number(amount || 0);
     };
-  }, [filteredData]);
 
-  const isError = incomesError || expensesError;
-  // First truthy error in the spec's listed hook order.
-  const firstError = incomesErrorValue ?? expensesErrorValue;
-  const retryAll = () => {
-    refetchIncomes();
-    refetchExpenses();
-  };
+    incomes.forEach((income) => add(income.date, income.amount, "income"));
+    expenses.forEach((expense) => add(expense.date, expense.amount, "expense"));
 
-  // Error wins over loading: React Query marks isError only after all retries,
-  // so by then the loading flags are already false (R13/R14).
-  if (isError) {
+    return result;
+  }, [expenses, incomes, range, today]);
+
+  const totals = React.useMemo(
+    () =>
+      data.reduce(
+        (acc, item) => ({
+          income: acc.income + item.income,
+          expense: acc.expense + item.expense,
+        }),
+        { income: 0, expense: 0 },
+      ),
+    [data],
+  );
+  const net = totals.income - totals.expense;
+  const hasMovements = totals.income > 0 || totals.expense > 0;
+
+  const failed = [incomesQuery, expensesQuery].find((query) => query.isError);
+  if (failed) {
     return (
-      <Card className="@container/card overflow-hidden rounded-[1.9rem] border-border/70 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.10),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.75),rgba(255,255,255,0.94))] shadow-[0_20px_52px_-34px_rgba(15,23,42,0.26)] dark:bg-none dark:bg-card dark:shadow-[0_20px_52px_-34px_rgba(0,0,0,0.5)]">
-        <CardContent className="px-2 py-6 sm:px-6">
-          <ErrorState
-            title="Algo salió mal"
-            description={mapError(firstError)}
-            onRetry={retryAll}
-          />
-        </CardContent>
-      </Card>
+      <ErrorState
+        title="No pudimos cargar el flujo de caja"
+        description={mapError(failed.error)}
+        onRetry={() => {
+          void incomesQuery.refetch();
+          void expensesQuery.refetch();
+        }}
+      />
     );
   }
 
-  if (!userId || incomesLoading || expensesLoading) {
+  if (!userId || incomesQuery.isLoading || expensesQuery.isLoading) {
     return <DashboardChartSkeleton />;
   }
 
   return (
-    <Card className="@container/card overflow-hidden rounded-[1.9rem] border-border/70 bg-[radial-gradient(circle_at_top_right,rgba(52,211,153,0.10),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.75),rgba(255,255,255,0.94))] shadow-[0_20px_52px_-34px_rgba(15,23,42,0.26)] dark:bg-none dark:bg-card dark:shadow-[0_20px_52px_-34px_rgba(0,0,0,0.5)]">
-      <CardHeader className="gap-4 border-b border-border/60 pb-5">
-        <CardTitle className="text-xl tracking-[-0.03em]">Flujo de caja</CardTitle>
-        <CardDescription>
-          <span className="hidden @[540px]/card:block">
-            Ingresos acumulados menos gastos en el periodo seleccionado
-          </span>
-          <span className="@[540px]/card:hidden">Flujo neto</span>
-        </CardDescription>
-        <div className="grid grid-cols-1 gap-3 text-sm text-muted-foreground sm:grid-cols-3">
-          <div className="rounded-[1.2rem] border border-emerald-200/70 bg-white/82 p-3 backdrop-blur dark:border-emerald-900/40 dark:bg-background/60">
-            <div className="text-xs uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-              Ingresos
-            </div>
-            <div className="mt-1 text-lg font-semibold text-foreground">
-              {currencyFormatter.format(periodSummary.incomeTotal)}
-            </div>
-          </div>
-          <div className="rounded-[1.2rem] border border-orange-200/70 bg-white/82 p-3 backdrop-blur dark:border-orange-900/40 dark:bg-background/60">
-            <div className="text-xs uppercase tracking-[0.18em] text-orange-700 dark:text-orange-400">
-              Gastos
-            </div>
-            <div className="mt-1 text-lg font-semibold text-foreground">
-              {currencyFormatter.format(periodSummary.expenseTotal)}
-            </div>
-          </div>
-          <div className="rounded-[1.2rem] border border-sky-200/70 bg-white/82 p-3 backdrop-blur dark:border-sky-900/40 dark:bg-background/60">
-            <div className="text-xs uppercase tracking-[0.18em] text-sky-700 dark:text-sky-400">
-              Neto acumulado
-            </div>
-            <div className="mt-1 text-lg font-semibold text-foreground">
-              {currencyFormatter.format(periodSummary.netTotal)}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground">
-              Mejor dia: {currencyFormatter.format(periodSummary.strongestDay?.net ?? 0)}
-            </div>
-          </div>
+    <section aria-labelledby="cash-flow-heading" className="dashboard-panel p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 id="cash-flow-heading" className="text-lg font-semibold tracking-tight">
+            Flujo de caja
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {step === 1 ? "Ingresos y gastos de cada día." : "Ingresos y gastos de cada semana."}
+          </p>
         </div>
-        <CardAction>
-          <ToggleGroup
-            type="single"
-            value={timeRange}
-            onValueChange={setTimeRange}
-            variant="outline"
-            className="hidden *:data-[slot=toggle-group-item]:rounded-full *:data-[slot=toggle-group-item]:px-4! @[767px]/card:flex"
-          >
-            <ToggleGroupItem value="90d">Ultimos 3 meses</ToggleGroupItem>
-            <ToggleGroupItem value="30d">Últimos 30 días</ToggleGroupItem>
-            <ToggleGroupItem value="7d">Últimos 7 días</ToggleGroupItem>
-          </ToggleGroup>
-          <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger
-              className="flex w-40 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate @[767px]/card:hidden"
-              size="sm"
-              aria-label="Selecciona un periodo"
-            >
-              <SelectValue placeholder="Ultimos 3 meses" />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl">
-              <SelectItem value="90d" className="rounded-xl">
-                Ultimos 3 meses
-              </SelectItem>
-              <SelectItem value="30d" className="rounded-xl">
-                Ultimos 30 dias
-              </SelectItem>
-              <SelectItem value="7d" className="rounded-xl">
-                Ultimos 7 dias
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
-        <ChartContainer
-          config={chartConfig}
-          className="aspect-auto h-[250px] w-full"
+        <ToggleGroup
+          type="single"
+          value={range}
+          onValueChange={(value) => {
+            if (value) setRange(value as RangeKey);
+          }}
+          variant="outline"
+          size="sm"
+          aria-label="Periodo del flujo de caja"
         >
-          <AreaChart data={growthData}>
-            <defs>
-              <linearGradient id="fillGrowth" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="5%"
-                  stopColor="var(--color-growth)"
-                  stopOpacity={1}
-                />
-                <stop
-                  offset="95%"
-                  stopColor="var(--color-growth)"
-                  stopOpacity={0.05}
-                />
-              </linearGradient>
-            </defs>
+          {(Object.keys(RANGES) as RangeKey[]).map((key) => (
+            <ToggleGroupItem key={key} value={key} className="px-3">
+              {RANGES[key].label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+
+      <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3">
+        <div>
+          <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="size-2.5 rounded-sm bg-chart-1" aria-hidden="true" />
+            Ingresos
+          </dt>
+          <dd className="text-lg font-semibold tabular-nums">{formatMoney(totals.income)}</dd>
+        </div>
+        <div>
+          <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="size-2.5 rounded-sm bg-chart-4" aria-hidden="true" />
+            Gastos
+          </dt>
+          <dd className="text-lg font-semibold tabular-nums">{formatMoney(totals.expense)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Neto</dt>
+          <dd className={cn("text-lg font-semibold tabular-nums", net < 0 && "text-destructive")}>
+            {formatMoney(net)}
+          </dd>
+        </div>
+      </dl>
+
+      {hasMovements ? (
+        <ChartContainer config={chartConfig} className="mt-5 aspect-auto h-64 w-full">
+          <BarChart data={data} margin={{ left: 0, right: 0, top: 4 }} barGap={2}>
             <CartesianGrid vertical={false} />
             <XAxis
               dataKey="date"
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              minTickGap={32}
-              tickFormatter={(value) => {
-                const date = parseDateOnly(value);
-                return date?.toLocaleDateString("es-DO", {
-                  month: "short",
-                  day: "numeric",
-                }) ?? value;
-              }}
+              minTickGap={24}
+              tickFormatter={formatDay}
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              width={52}
+              tickFormatter={(value) => formatCompact(Number(value))}
             />
             <ChartTooltip
-              cursor={false}
               content={
                 <ChartTooltipContent
-                  labelFormatter={(value) => {
-                    const date = parseDateOnly(value);
-                    return date?.toLocaleDateString("es-DO", {
-                      month: "short",
-                      day: "numeric",
-                    }) ?? value;
-                  }}
-                  indicator="dot"
-                  formatter={(value) =>
-                    currencyFormatter.format(Number(value))
+                  labelFormatter={(value) =>
+                    step === 1 ? formatDay(String(value)) : `Semana del ${formatDay(String(value))}`
                   }
+                  formatter={(value, name) => (
+                    <div className="flex w-full justify-between gap-4">
+                      <span className="text-muted-foreground">
+                        {chartConfig[name as keyof typeof chartConfig]?.label ?? name}
+                      </span>
+                      <span className="font-medium tabular-nums">{formatMoney(Number(value))}</span>
+                    </div>
+                  )}
                 />
               }
             />
-            <Area
-              dataKey="growth"
-              type="natural"
-              fill="url(#fillGrowth)"
-              stroke="var(--color-growth)"
-            />
-            <Area
-              dataKey="income"
-              type="natural"
-              fill="none"
-              stroke="var(--color-income)"
-              strokeWidth={2}
-            />
-            <Area
-              dataKey="expense"
-              type="natural"
-              fill="none"
-              stroke="var(--color-expense)"
-              strokeWidth={2}
-            />
-          </AreaChart>
+            <Bar dataKey="income" fill="var(--color-income)" radius={[3, 3, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="expense" fill="var(--color-expense)" radius={[3, 3, 0, 0]} maxBarSize={28} />
+          </BarChart>
         </ChartContainer>
-      </CardContent>
-    </Card>
+      ) : (
+        <p className="mt-5 border-t border-border pt-5 text-sm text-muted-foreground">
+          No hay ingresos ni gastos en este periodo. Elige uno más largo o registra un movimiento.
+        </p>
+      )}
+    </section>
   );
 }

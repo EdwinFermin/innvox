@@ -161,7 +161,7 @@ export function EditUserDialog({ user }: { user: User }) {
 
             <div className="dashboard-form-card space-y-3">
               <div className="dashboard-field-label">Sucursales permitidas</div>
-              <div className="flex max-h-48 flex-wrap gap-2 overflow-auto rounded-[1rem] border border-border/70 bg-background/85 p-3">
+              <div className="flex max-h-48 flex-wrap gap-2 overflow-auto rounded-2xl border border-border/70 bg-background/85 p-3">
                 {branches.map((branch) => (
                   <label
                     key={branch.id}

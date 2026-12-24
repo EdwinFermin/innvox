@@ -54,7 +54,7 @@ export function TokenHistoryDialog({
               <SpinnerLabel label="Cargando historial..." />
             </div>
           ) : events.length === 0 ? (
-            <div className="rounded-[1.2rem] border border-dashed border-border/70 bg-muted/60 p-6 text-center text-sm text-muted-foreground">
+            <div className="rounded-2xl border border-dashed border-border/70 bg-muted/60 p-6 text-center text-sm text-muted-foreground">
               No hay eventos registrados para este cliente.
             </div>
           ) : (

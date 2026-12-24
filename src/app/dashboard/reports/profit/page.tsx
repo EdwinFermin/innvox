@@ -377,7 +377,7 @@ export default function ProfitReportPage() {
           }
         />
 
-        <Card className="overflow-hidden rounded-[1.4rem] border-border/70 shadow-[0_18px_44px_-32px_rgba(15,23,42,0.24)] print-hidden">
+        <Card className="overflow-hidden rounded-2xl border-border/70 print-hidden">
           <CardContent className="space-y-5 p-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
@@ -432,7 +432,7 @@ export default function ProfitReportPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="rounded-[1rem] border border-border/60 bg-muted/80 p-4 text-sm leading-6 text-muted-foreground">
+              <div className="rounded-2xl border border-border/60 bg-muted/80 p-4 text-sm leading-6 text-muted-foreground">
                 El filtro aplica tanto al resumen diario como al detalle tabular.
               </div>
             </div>
@@ -441,7 +441,7 @@ export default function ProfitReportPage() {
 
         <DailySummaryCard groupedByDay={groupedByDay} currency={currency} />
 
-        <Card className="overflow-hidden rounded-[1.4rem] border-border/70 shadow-[0_18px_44px_-32px_rgba(15,23,42,0.24)]">
+        <Card className="overflow-hidden rounded-2xl border-border/70">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Transacciones</CardTitle>
@@ -536,7 +536,7 @@ function DailySummaryCard({
   const hasMore = groupedByDay.length > DAILY_PAGE_SIZE;
 
   return (
-    <Card className="overflow-hidden rounded-[1.4rem] border-border/70 shadow-[0_18px_44px_-32px_rgba(15,23,42,0.24)]">
+    <Card className="overflow-hidden rounded-2xl border-border/70">
       <CardHeader>
         <CardTitle>Resumen diario</CardTitle>
       </CardHeader>
