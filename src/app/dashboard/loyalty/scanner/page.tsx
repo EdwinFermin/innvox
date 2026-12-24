@@ -154,7 +154,6 @@ export default function ScannerPage() {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
-          eyebrow="Fidelidad"
           title="Scanner"
           description="No tienes permisos para acceder a esta sección."
         />
@@ -168,7 +167,6 @@ export default function ScannerPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Fidelidad"
         title="Scanner"
         description="Escanea el QR del cliente para agregar un token a su tarjeta de fidelidad."
       />

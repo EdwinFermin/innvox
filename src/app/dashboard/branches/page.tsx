@@ -17,7 +17,6 @@ import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpDown, Inbox, MoreHorizontal, SearchX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -71,28 +70,6 @@ const getColumns = (
   queryClient: QueryClient,
   canDelete: boolean
 ): ColumnDef<Branch>[] => [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
   {
     accessorKey: "id",
     header: "ID",
@@ -234,7 +211,6 @@ export default function BranchesPage() {
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
 
   const branchesSummary = React.useMemo(() => {
     const withCode = branches.filter((branch) => Boolean(branch.code)).length;
@@ -255,12 +231,10 @@ export default function BranchesPage() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
-      rowSelection,
     },
   });
 
@@ -268,7 +242,6 @@ export default function BranchesPage() {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
-          eyebrow="Estructura"
           title="Sucursales"
           description="No tienes permisos para acceder a esta sección."
         />
@@ -282,7 +255,6 @@ export default function BranchesPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Estructura"
         title="Sucursales"
         description="Organiza la red operativa, valida códigos y mantén una lectura más clara de la estructura disponible para el negocio."
         stats={[
@@ -363,10 +335,7 @@ export default function BranchesPage() {
               }
             >
               {table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
+                <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(
@@ -385,7 +354,7 @@ export default function BranchesPage() {
           totalFiltered={table.getFilteredRowModel().rows.length}
           rowCountNode={
             <div className="text-muted-foreground flex-1 text-sm">
-              {table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} filas seleccionadas.
+              {table.getFilteredRowModel().rows.length} filas
             </div>
           }
         />

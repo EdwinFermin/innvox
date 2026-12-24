@@ -578,7 +578,6 @@ export default function IncomesPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Caja"
         title="Ingresos"
         description="Monitorea entradas por sucursal, filtra por periodo y manten una lectura mas limpia del ritmo comercial y operativo."
         stats={[

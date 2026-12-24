@@ -114,7 +114,6 @@ export default function SyncCuadresPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Integraciones"
         title="Sincronización de Cuadres"
         description="Importa los cuadres diarios de Envios RD a Innvox como ingresos por sucursal."
       />

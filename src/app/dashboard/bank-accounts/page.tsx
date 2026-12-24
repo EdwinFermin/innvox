@@ -620,7 +620,6 @@ export default function BankAccountsPage() {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
-          eyebrow="Tesoreria"
           title="Cuentas financieras"
           description="No tienes permisos para acceder a esta sección."
         />
@@ -638,7 +637,6 @@ export default function BankAccountsPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Tesoreria"
         title="Cuentas financieras"
         description="Revisa balances, cobertura y disponibilidad de cuentas."
         stats={[

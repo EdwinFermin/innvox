@@ -534,7 +534,6 @@ export default function OperatingCostsPage() {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
-          eyebrow="Control"
           title="Costos operativos"
           description="No tienes permisos para acceder a esta sección."
         />
@@ -545,7 +544,6 @@ export default function OperatingCostsPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Control"
         title="Costos operativos"
         description="Administra los costos recurrentes por sucursal, genera alertas de pago y registra gastos automaticamente al completar."
         stats={[

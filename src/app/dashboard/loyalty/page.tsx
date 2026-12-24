@@ -191,7 +191,6 @@ export default function LoyaltyPage() {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
-          eyebrow="Fidelidad"
           title="Tarjetas de fidelidad"
           description="No tienes permisos para acceder a esta sección."
         />
@@ -205,7 +204,6 @@ export default function LoyaltyPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Fidelidad"
         title="Tarjetas de fidelidad"
         description="Gestiona el programa de fidelidad de tus clientes courier. Cada cliente acumula tokens hasta completar su tarjeta."
         stats={[

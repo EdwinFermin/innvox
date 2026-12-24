@@ -1,5 +1,4 @@
 import { AppSidebar } from "@/components/ui/app-sidebar";
-import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
 import {
   CommandPalette,
   CommandPaletteTrigger,
@@ -38,10 +37,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             </div>
           </div>
         </header>
-
-        <div className="px-3 pt-3 sm:px-4 lg:px-5">
-          <DashboardTopbar />
-        </div>
 
         <main
           id="main-content"

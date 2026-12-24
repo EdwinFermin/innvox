@@ -22,7 +22,6 @@ import { toast } from "sonner";
 import { ListVisibilityControl, type VisibilityScope } from "@/components/ui/list-visibility-control";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -107,28 +106,6 @@ const getColumns = (
   branchNameById: Record<string, string>,
   canDelete: boolean,
 ): ColumnDef<LinkPayment>[] => [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
   {
     accessorKey: "friendly_id",
     header: "Codigo",
@@ -385,7 +362,6 @@ export default function LinkDePagoPage() {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
 
   const summary = React.useMemo(() => {
     const total = filteredLinkPayments.reduce((acc, item) => acc + Number(item.amount || 0), 0);
@@ -405,19 +381,16 @@ export default function LinkDePagoPage() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
-      rowSelection,
     },
   });
 
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Cobros"
         title="Link de pago"
         description="Crea links pendientes por sucursal y comparte su QR."
         stats={[
@@ -497,7 +470,7 @@ export default function LinkDePagoPage() {
               </TableRow>
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -522,7 +495,7 @@ export default function LinkDePagoPage() {
           />
           <TablePageSize table={table} />
           <div className="text-muted-foreground flex-1 text-sm">
-            {table.getFilteredSelectedRowModel().rows.length} de {table.getFilteredRowModel().rows.length} filas seleccionadas.
+            {table.getFilteredRowModel().rows.length} filas
           </div>
           <div className="space-x-2">
             <Button

@@ -18,7 +18,6 @@ export default async function AccountPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Perfil"
         title="Cuenta"
         description="Información básica de tu perfil."
       />

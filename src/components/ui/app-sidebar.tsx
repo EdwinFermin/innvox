@@ -10,10 +10,7 @@ import {
   BarChart,
   HandCoins,
   Settings,
-  BanknoteArrowUp,
-  BanknoteArrowDown,
   Landmark,
-  CalendarDays,
   CalendarClock,
   Gift,
   type LucideIcon,
@@ -24,16 +21,10 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { NavMain } from "./nav-main";
 import { NavSecondary } from "./nav-secondary";
@@ -211,29 +202,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     : user?.type === "ACCOUNTANT"
       ? "accountant"
       : "user";
-  const quickActions = [
-    {
-      title: "Nuevo ingreso",
-      description: "Registrar entrada de efectivo",
-      url: "/dashboard/transactions/incomes?new=1",
-      icon: BanknoteArrowUp,
-      iconClassName: "bg-primary/10 text-primary",
-    },
-    {
-      title: "Nuevo gasto",
-      description: "Registrar salida operativa",
-      url: "/dashboard/transactions/expenses?new=1",
-      icon: BanknoteArrowDown,
-      iconClassName: "bg-destructive/10 text-destructive",
-    },
-    {
-      title: "Cuadre del día",
-      description: "Revisar cierre diario",
-      url: "/dashboard/reports/cuadre-del-dia",
-      icon: CalendarDays,
-      iconClassName: "bg-emerald-500/10 text-emerald-600",
-    },
-  ];
 
   return (
     <Sidebar variant="inset" className="border-none" {...props}>
@@ -264,39 +232,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarSeparator />
       </SidebarHeader>
       <SidebarContent className="px-1 pb-3">
-        <SidebarGroup className="px-2">
-          <SidebarGroupLabel className="px-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-sidebar-foreground/45">
-            Acciones rápidas
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <div className="rounded-2xl border border-sidebar-border/70 bg-sidebar/80 p-2">
-              <SidebarMenuSub className="m-0 space-y-1 border-l-0 p-0">
-                {quickActions.map((action) => (
-                  <SidebarMenuSubItem key={action.title}>
-                    <SidebarMenuSubButton
-                      asChild
-                      className="h-auto rounded-2xl border border-transparent px-3 py-3 transition-all hover:border-primary/20 hover:bg-primary/5 hover:text-foreground"
-                    >
-                      <Link href={action.url} className="flex items-center gap-3">
-                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${action.iconClassName}`}>
-                          <action.icon className="h-4.5 w-4.5" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-foreground">
-                            {action.title}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {action.description}
-                          </span>
-                        </span>
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                ))}
-              </SidebarMenuSub>
-            </div>
-          </SidebarGroupContent>
-        </SidebarGroup>
         <NavMain items={filterNavForRole(masterNav, resolvedRole)} />
         <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>

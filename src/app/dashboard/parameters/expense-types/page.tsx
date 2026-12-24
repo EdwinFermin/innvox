@@ -20,7 +20,6 @@ import { es } from "date-fns/locale";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DashboardPageHeader } from "@/components/ui/dashboard-page-header";
 import {
@@ -70,28 +69,6 @@ const getColumns = (
   queryClient: QueryClient,
   canDelete: boolean
 ): ColumnDef<ExpenseType>[] => [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
   {
     accessorKey: "friendly_id",
     header: "Codigo",
@@ -195,7 +172,6 @@ export default function ExpenseTypesPage() {
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
 
   const table = useReactTable({
     data: expenseTypes,
@@ -207,19 +183,16 @@ export default function ExpenseTypesPage() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
-      rowSelection,
     },
   });
 
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Parámetros"
         title="Tipos de gastos"
         description="Gestiona las categorías de gastos."
         stats={[
@@ -297,10 +270,7 @@ export default function ExpenseTypesPage() {
               </TableRow>
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
+                <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(
@@ -327,8 +297,7 @@ export default function ExpenseTypesPage() {
       <div className="flex items-center justify-end space-x-2 py-4">
         <TablePageSize table={table} />
         <div className="text-muted-foreground flex-1 text-sm">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
+          {table.getFilteredRowModel().rows.length} filas
         </div>
         <div className="space-x-2">
           <Button

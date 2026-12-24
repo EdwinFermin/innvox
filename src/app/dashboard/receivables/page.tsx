@@ -397,7 +397,6 @@ export default function ReceivablesPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Liquidez"
         title="Cuentas por cobrar"
         description="Visualiza cartera pendiente, prioriza vencimientos y da seguimiento a clientes con una lectura mas clara del flujo esperado."
         stats={[

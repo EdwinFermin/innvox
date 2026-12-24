@@ -14,7 +14,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowUpDown, Building2, MoreHorizontal, Printer, Search, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, MoreHorizontal, Printer, Search, Wallet } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 
@@ -561,7 +561,6 @@ export default function BankAccountDetailPage() {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
-          eyebrow="Tesoreria"
           title="Detalle de cuenta financiera"
           description="No tienes permisos para acceder a esta sección."
         />
@@ -588,7 +587,6 @@ export default function BankAccountDetailPage() {
           Volver
         </Button>
         <DashboardPageHeader
-          eyebrow="Tesoreria"
           title="Cuenta no encontrada"
           description="La cuenta financiera solicitada no existe."
         />
@@ -624,75 +622,35 @@ export default function BankAccountDetailPage() {
         <div className="min-w-0">
           <h3 className="text-pretty text-2xl font-semibold tracking-[-0.03em]">{account.account_name}</h3>
           <p className="text-sm font-medium text-muted-foreground">{account.friendly_id}</p>
-          <span className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {account.account_type === "bank"
               ? `${account.bank_name || "Cuenta bancaria"}${account.account_number ? ` - ${account.account_number}` : ""}`
               : "Caja"}
-          </span>
+          </p>
+          <p className="text-sm text-muted-foreground">{branchNames}</p>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="overflow-hidden rounded-2xl border-border/70">
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-3">
-            <div className="space-y-1">
-              <CardTitle className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                Balance actual
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">Disponible para operar y conciliar.</p>
-            </div>
-            <div className="rounded-2xl border border-border/60 bg-background/90 p-3 text-primary shadow-sm">
-              <Wallet className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div
-              className={`text-3xl font-semibold tracking-[-0.04em] ${account.current_balance < 0 ? "text-red-500" : "text-foreground"}`}
-            >
-              {formatCurrency(account.current_balance, account.currency)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden rounded-2xl border-border/70">
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-3">
-            <div className="space-y-1">
-              <CardTitle className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                Cobertura
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">Sucursales asociadas a esta cuenta.</p>
-            </div>
-            <div className="rounded-2xl border border-border/60 bg-background/90 p-3 text-emerald-600 shadow-sm">
-              <Building2 className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-lg font-semibold leading-snug tracking-[-0.02em] text-foreground">{branchNames}</div>
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden rounded-2xl border-border/70">
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-3">
-            <div className="space-y-1">
-              <CardTitle className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                Tipo de cuenta
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">Define el modo de operacion y visibilidad.</p>
-            </div>
-            <div className="rounded-2xl border border-border/60 bg-background/90 px-3 py-2 text-sm font-semibold text-foreground shadow-sm">
-              {account.currency}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Badge
-              variant={account.account_type === "bank" ? "default" : "secondary"}
-              className="rounded-xl px-3 py-1 text-sm font-semibold"
-            >
-              {account.account_type === "bank" ? "Cuenta bancaria" : "Caja"}
-            </Badge>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="overflow-hidden rounded-2xl border-border/70">
+        <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-3">
+          <div className="space-y-1">
+            <CardTitle className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              Balance actual
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">Disponible para operar y conciliar.</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-background/90 p-3 text-primary shadow-sm">
+            <Wallet className="h-4 w-4" />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div
+            className={`text-3xl font-semibold tracking-[-0.04em] ${account.current_balance < 0 ? "text-red-500" : "text-foreground"}`}
+          >
+            {formatCurrency(account.current_balance, account.currency)}
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="dashboard-panel flex flex-wrap gap-2 px-4 py-4">
         {canManageSettings ? (

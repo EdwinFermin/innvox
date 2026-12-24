@@ -20,6 +20,7 @@ export function DashboardHomeContent() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4">
+      <h1 className="sr-only">Inicio</h1>
       <div className="dashboard-grid py-1 md:gap-6 md:py-2">
         <DashboardHero />
         <AttentionPanel />

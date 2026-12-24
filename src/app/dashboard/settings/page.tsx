@@ -139,7 +139,6 @@ export default function SettingsPage() {
     return (
       <div className="dashboard-grid w-full">
         <DashboardPageHeader
-          eyebrow="Ajustes"
           title="Configuraciones Generales"
           description="No tienes permisos para acceder a esta sección."
         />
@@ -150,7 +149,6 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 py-10">
       <DashboardPageHeader
-        eyebrow="Ajustes"
         title="Configuraciones Generales"
         description="Gestiona toda la configuración de tu cuenta y preferencias del sistema."
       />

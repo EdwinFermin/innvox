@@ -388,7 +388,6 @@ export default function ProfitReportPage() {
     <div className="w-full space-y-6 profit-print-area">
       <div className="space-y-6 print-hidden">
         <DashboardPageHeader
-          eyebrow="Reportes"
           title="Reporte de utilidades"
           description="Ingresos menos gastos, más lo que falta por cobrar y menos lo que falta por pagar."
           stats={[

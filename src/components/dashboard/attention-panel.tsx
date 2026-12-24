@@ -124,7 +124,7 @@ export function AttentionPanel() {
         kind: "Por pagar",
         name: payable.name,
         days,
-        amount: Number(payable.amount || 0),
+        amount: Number(payable.amount || 0) - Number(payable.paid_amount || 0),
         currency: "DOP",
         href: "/dashboard/payables",
         actionLabel: "Ver cuenta",

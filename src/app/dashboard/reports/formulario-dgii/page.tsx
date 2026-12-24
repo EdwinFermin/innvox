@@ -197,13 +197,11 @@ export default function DgiiFormPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Reportes"
         title="Formulario DGII"
         description="Carga multiples facturas en PDF y genera el archivo Excel con formato DGII usando la plantilla del sistema."
         stats={[
           { label: "Procesadas", value: String(processedCount), tone: "positive" },
           { label: "Omitidas", value: String(skippedFiles.length), tone: "warning" },
-          { label: "Listas", value: String(parsedInvoices.length) },
         ]}
       />
 

@@ -337,7 +337,6 @@ export default function InvoicesPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Ventas"
         title="Facturas"
         description="Gestiona emision, impresion y seguimiento comercial con una bandeja mas clara para ventas y comprobantes fiscales."
         stats={[

@@ -212,7 +212,6 @@ export default function ClientsPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Relacion comercial"
         title="Clientes"
         description="Centraliza la cartera de clientes, identifica registros incompletos y mantén una bandeja más clara para ventas y facturación."
         stats={[

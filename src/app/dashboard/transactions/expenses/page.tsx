@@ -571,7 +571,6 @@ export default function ExpensesPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Control"
         title="Gastos"
         description="Supervisa egresos por sucursal, filtra por periodo y manten disciplina operativa con una lectura mas clara del gasto real."
         stats={[

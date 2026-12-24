@@ -241,7 +241,6 @@ export default function DailyCloseReportPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Reportes"
         title="Cuadre del día"
         description="Consolidado por sucursal del dinero recibido y gastado en el día seleccionado."
         stats={[

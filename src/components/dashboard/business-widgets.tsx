@@ -17,7 +17,6 @@ import { mapError } from "@/lib/error-messages";
 import { formatMoney } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import { useBranches } from "@/hooks/use-branches";
-import { useClients } from "@/hooks/use-clients";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useIncomes } from "@/hooks/use-incomes";
 import { useInvoices } from "@/hooks/use-invoices";
@@ -42,13 +41,6 @@ export function BusinessWidgets() {
     error: branchesErrorValue,
     refetch: refetchBranches,
   } = useBranches(userId, allowedBranchIds);
-  const {
-    data: clients,
-    isLoading: clientsLoading,
-    isError: clientsError,
-    error: clientsErrorValue,
-    refetch: refetchClients,
-  } = useClients(userId);
   const {
     data: invoices,
     isLoading: invoicesLoading,
@@ -150,20 +142,17 @@ export function BusinessWidgets() {
 
   const isError =
     branchesError ||
-    clientsError ||
     invoicesError ||
     incomesError ||
     expensesError;
   // First truthy error in the spec's listed hook order.
   const firstError =
     branchesErrorValue ??
-    clientsErrorValue ??
     invoicesErrorValue ??
     incomesErrorValue ??
     expensesErrorValue;
   const retryAll = () => {
     refetchBranches();
-    refetchClients();
     refetchInvoices();
     refetchIncomes();
     refetchExpenses();
@@ -172,7 +161,6 @@ export function BusinessWidgets() {
   const isLoading =
     !userId ||
     branchesLoading ||
-    clientsLoading ||
     invoicesLoading ||
     incomesLoading ||
     expensesLoading;
@@ -246,8 +234,6 @@ export function BusinessWidgets() {
         )}
         <dl className="flex flex-wrap gap-x-8 gap-y-3 border-t border-border px-5 py-4 text-sm">
           {[
-            ["Sucursales", String(branches.length)],
-            ["Clientes", String(clients.length)],
             ["Facturas del mes", String(monthInvoices.length)],
             ["Ticket promedio", formatMoney(averageTicket)],
           ].map(([label, value]) => (

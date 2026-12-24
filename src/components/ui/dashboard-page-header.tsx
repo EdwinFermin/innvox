@@ -8,7 +8,6 @@ type DashboardPageHeaderStat = {
 };
 
 type DashboardPageHeaderProps = {
-  eyebrow?: string;
   title: string;
   description: string;
   stats?: DashboardPageHeaderStat[];
@@ -17,7 +16,6 @@ type DashboardPageHeaderProps = {
 };
 
 export function DashboardPageHeader({
-  eyebrow,
   title,
   description,
   stats = [],
@@ -32,18 +30,13 @@ export function DashboardPageHeader({
       )}
     >
       <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <div className="min-w-0 max-w-2xl space-y-1">
-          {eyebrow ? (
-            <p className="text-sm text-muted-foreground">{eyebrow}</p>
-          ) : null}
-          <div className="space-y-2">
-            <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl text-foreground">
-              {title}
-            </h1>
-            <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
-              {description}
-            </p>
-          </div>
+        <div className="min-w-0 max-w-2xl space-y-2">
+          <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl text-foreground">
+            {title}
+          </h1>
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
+            {description}
+          </p>
         </div>
 
         <div className="flex w-full flex-col gap-3 xl:w-auto xl:min-w-[20rem] xl:items-end">

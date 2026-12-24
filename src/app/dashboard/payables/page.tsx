@@ -410,7 +410,6 @@ export default function PayablesPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        eyebrow="Flujo de caja"
         title="Cuentas por pagar"
         description="Organiza compromisos, prioriza vencimientos y protege la salida de caja con una vista mas clara del backlog operativo."
         stats={[
