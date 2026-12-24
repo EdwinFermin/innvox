@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { ensureAlertsGenerated } from "@/actions/operating-costs";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { OperatingCostAlert } from "@/types/operating-cost.types";
 
@@ -23,7 +24,7 @@ export function useOperatingCostAlerts(
       if (!generatedThisSession) {
         generatedThisSession = true;
         try {
-          await supabase.rpc("generate_operating_cost_alerts");
+          await ensureAlertsGenerated();
         } catch {
           // Silently ignore — generation is best-effort
         }

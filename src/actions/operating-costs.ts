@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requirePermission } from "@/lib/auth/guards";
+import { requireAuth, requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -167,6 +167,19 @@ export async function generateAlerts() {
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/costos-operativos");
+}
+
+// Runs in the background when any signed-in user loads the alerts. The RPC only
+// adds the ones that are due, so repeating it is harmless.
+export async function ensureAlertsGenerated() {
+  await requireAuth();
+
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.rpc("generate_operating_cost_alerts");
+
+  if (error) {
+    throw new Error(`Error al generar alertas: ${error.message}`);
+  }
 }
 
 // ---------------------------------------------------------------------------
