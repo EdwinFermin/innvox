@@ -6,7 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { ClientsCombobox } from "@/app/dashboard/invoices/components/clients-combobox";
+import { ClientsCombobox } from "@/components/clients-combobox";
 import { createReceivable } from "@/actions/receivables";
 import { useClients } from "@/hooks/use-clients";
 import { Button } from "@/components/ui/button";

@@ -13,9 +13,8 @@ import { cn } from "@/lib/utils";
 import { useBankAccounts } from "@/hooks/use-bank-accounts";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useIncomes } from "@/hooks/use-incomes";
-import { useInvoices } from "@/hooks/use-invoices";
 import { useAuthStore } from "@/store/auth";
-import { extractDateOnlyKey, getTimestampDateKey, getTodayDateKey } from "@/utils/dates";
+import { extractDateOnlyKey, getTodayDateKey } from "@/utils/dates";
 
 const VISIBLE_ACCOUNTS = 4;
 
@@ -76,13 +75,11 @@ export function DashboardHero() {
   const accountsQuery = useBankAccounts(userId, { allowedBranchIds });
   const incomesQuery = useIncomes(userId);
   const expensesQuery = useExpenses(userId);
-  const invoicesQuery = useInvoices(userId);
-  const queries = [accountsQuery, incomesQuery, expensesQuery, invoicesQuery];
+  const queries = [accountsQuery, incomesQuery, expensesQuery];
 
   const accounts = accountsQuery.data;
   const incomes = incomesQuery.data;
   const expenses = expensesQuery.data;
-  const invoices = invoicesQuery.data;
 
   const today = getTodayDateKey();
 
@@ -113,9 +110,8 @@ export function DashboardHero() {
         current: income.current - expense.current,
         previous: income.previous - expense.previous,
       },
-      invoiced: compareToDate(invoices, (row) => getTimestampDateKey(row.created_at), today),
     };
-  }, [expenses, incomes, invoices, today]);
+  }, [expenses, incomes, today]);
 
   // Error wins over loading: React Query marks isError only after all retries.
   const failed = queries.find((query) => query.isError);
@@ -194,11 +190,10 @@ export function DashboardHero() {
         <h2 id="month-heading" className="px-5 pt-4 text-sm font-medium">
           Este mes, comparado con el mismo día del mes pasado
         </h2>
-        <dl className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
+        <dl className="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <MonthFigure label="Ingresos" {...month.income} />
           <MonthFigure label="Gastos" {...month.expense} />
           <MonthFigure label="Flujo neto" {...month.net} />
-          <MonthFigure label="Facturado" {...month.invoiced} />
         </dl>
       </section>
     </div>

@@ -476,6 +476,7 @@ export interface Database {
           monto_exento: number;
           monto_gravado: number;
           itbis: number;
+          income_id: string | null;
           created_at: string;
           user_id: string | null;
           created_by: string | null;
@@ -490,6 +491,7 @@ export interface Database {
           monto_exento?: number;
           monto_gravado?: number;
           itbis?: number;
+          income_id?: string | null;
           created_at?: string;
           user_id?: string | null;
           created_by?: string | null;
@@ -504,6 +506,7 @@ export interface Database {
           monto_exento?: number;
           monto_gravado?: number;
           itbis?: number;
+          income_id?: string | null;
           created_at?: string;
           user_id?: string | null;
           created_by?: string | null;
@@ -1218,6 +1221,12 @@ export interface Database {
         };
         Returns: undefined;
       };
+      reverse_bank_movement: {
+        Args: {
+          p_bank_transaction_id: string;
+        };
+        Returns: undefined;
+      };
       delete_bank_account: {
         Args: {
           p_bank_account_id: string;
@@ -1243,6 +1252,8 @@ export interface Database {
           p_receivable_client_id?: string | null;
           p_receivable_branch_id?: string | null;
           p_receivable_due_date?: string | null;
+          p_expense_branch_id?: string | null;
+          p_expense_type_id?: string | null;
         };
         Returns: undefined;
       };
@@ -1258,8 +1269,25 @@ export interface Database {
         Returns: string | null;
       };
       generate_ncf: {
-        Args: Record<string, never>;
+        Args: {
+          p_invoice_type?: string;
+        };
         Returns: string;
+      };
+      issue_income_invoice: {
+        Args: {
+          p_income_id: string;
+          p_invoice_id: string;
+          p_invoice_type: string;
+          p_client_id: string;
+          p_description: string;
+          p_amount: number;
+          p_monto_exento?: number;
+          p_monto_gravado?: number;
+          p_itbis?: number;
+          p_created_by?: string | null;
+        };
+        Returns: Database["public"]["Tables"]["invoices"]["Row"];
       };
       pay_payable: {
         Args: {

@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
+import { assertBranchAccess } from "@/lib/auth/branch-scope";
 import { can } from "@/lib/auth/can";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { generateInvoiceNumber } from "@/utils/tools";
 
 interface UpdateInvoiceData {
   id: string;
@@ -18,53 +20,58 @@ interface UpdateInvoiceData {
   itbis: number;
 }
 
-interface CreateInvoiceData {
-  id: string;
-  invoiceType: string;
-  clientId?: string | null;
-  description?: string | null;
+interface IssueIncomeInvoiceData {
+  incomeId: string;
+  invoiceType: "FISCAL" | "CONSUMO";
+  clientId: string;
+  description: string;
   amount: number;
-  montoExento?: number;
-  montoGravado?: number;
-  itbis?: number;
-  userId?: string | null;
+  montoExento: number;
+  montoGravado: number;
+  itbis: number;
 }
 
-export async function createInvoice(data: CreateInvoiceData) {
+// Issues the fiscal receipt of an income. The NCF is assigned here.
+export async function issueIncomeInvoice(data: IssueIncomeInvoiceData) {
   const session = await requireAuth();
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
 
-  // Generate NCF via RPC
-  const { data: ncf, error: ncfError } = await supabase.rpc("generate_ncf");
+  const { data: income, error: incomeError } = await supabase
+    .from("incomes")
+    .select("branch_id")
+    .eq("id", data.incomeId)
+    .maybeSingle();
 
-  if (ncfError) {
-    throw new Error(`Error al generar el NCF: ${ncfError.message}`);
+  if (incomeError) {
+    throw new Error(`Error al buscar el ingreso: ${incomeError.message}`);
   }
+  if (!income) {
+    throw new Error("El ingreso no existe.");
+  }
+  await assertBranchAccess(session, supabase, income.branch_id);
 
-  // Insert the invoice
-  const { data: created, error } = await supabase.from("invoices").insert({
-    id: data.id,
-    invoice_type: data.invoiceType,
-    ncf,
-    client_id: data.clientId ?? null,
-    description: data.description ?? null,
-    amount: data.amount,
-    monto_exento: data.montoExento ?? 0,
-    monto_gravado: data.montoGravado ?? 0,
-    itbis: data.itbis ?? 0,
-    user_id: data.userId ?? null,
-    created_by: createdBy,
-  }).select("ncf, created_at").single();
+  const { data: invoice, error } = await supabase.rpc("issue_income_invoice", {
+    p_income_id: data.incomeId,
+    p_invoice_id: generateInvoiceNumber(),
+    p_invoice_type: data.invoiceType,
+    p_client_id: data.clientId,
+    p_description: data.description,
+    p_amount: data.amount,
+    p_monto_exento: data.montoExento,
+    p_monto_gravado: data.montoGravado,
+    p_itbis: data.itbis,
+    p_created_by: createdBy,
+  });
 
   if (error) {
-    throw new Error(`Error al crear la factura: ${error.message}`);
+    throw new Error(`Error al emitir la factura: ${error.message}`);
   }
 
-  revalidatePath("/dashboard/invoices");
+  revalidatePath("/dashboard/transactions/incomes");
 
-  return { ncf: created.ncf, createdAt: created.created_at, createdBy };
+  return invoice;
 }
 
 // Updates an issued invoice in place. The invoice number and its NCF never change.
@@ -108,7 +115,7 @@ export async function updateInvoice(data: UpdateInvoiceData) {
     throw new Error(`Error al actualizar la factura: ${error.message}`);
   }
 
-  revalidatePath("/dashboard/invoices");
+  revalidatePath("/dashboard/transactions/incomes");
 }
 
 export async function deleteInvoice(id: string) {
@@ -124,5 +131,5 @@ export async function deleteInvoice(id: string) {
     throw new Error(`Error al eliminar la factura: ${error.message}`);
   }
 
-  revalidatePath("/dashboard/invoices");
+  revalidatePath("/dashboard/transactions/incomes");
 }

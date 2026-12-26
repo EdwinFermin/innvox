@@ -73,6 +73,8 @@ interface WithdrawFundsData {
   receivableClientId?: string | null;
   receivableBranchId?: string | null;
   receivableDueDate?: string | null;
+  expenseBranchId?: string | null;
+  expenseTypeId?: string | null;
 }
 
 export async function createBankAccount(data: CreateBankAccountData) {
@@ -264,6 +266,25 @@ export async function reverseTransfer(bankTransactionId: string) {
   revalidatePath("/dashboard/bank-accounts");
 }
 
+export async function reverseBankMovement(bankTransactionId: string) {
+  await requirePermission(PERMISSIONS.settingsManage);
+
+  const supabase = await getSupabaseServerClient();
+
+  const { error } = await supabase.rpc("reverse_bank_movement", {
+    p_bank_transaction_id: bankTransactionId,
+  });
+
+  if (error) {
+    throw new Error(`Error al anular el movimiento: ${error.message}`);
+  }
+
+  revalidatePath("/dashboard/bank-accounts");
+  revalidatePath("/dashboard/transactions/incomes");
+  revalidatePath("/dashboard/transactions/expenses");
+  revalidatePath("/dashboard/receivables");
+}
+
 export async function adjustBalance(data: AdjustBalanceData) {
   const session = await requirePermission(PERMISSIONS.settingsManage);
 
@@ -287,6 +308,18 @@ export async function adjustBalance(data: AdjustBalanceData) {
 export async function withdrawFunds(data: WithdrawFundsData) {
   const session = await requirePermission(PERMISSIONS.settingsManage);
 
+  if (!data.createReceivable) {
+    if (!data.expenseBranchId || !data.expenseTypeId) {
+      throw new Error("El retiro debe registrarse como gasto o como cuenta por cobrar.");
+    }
+    if (
+      session.user.role === "USER" &&
+      !(session.user.branchIds ?? []).includes(data.expenseBranchId)
+    ) {
+      throw new Error("No tienes acceso a la sucursal seleccionada.");
+    }
+  }
+
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
 
@@ -299,6 +332,8 @@ export async function withdrawFunds(data: WithdrawFundsData) {
     p_receivable_client_id: data.receivableClientId ?? null,
     p_receivable_branch_id: data.receivableBranchId ?? null,
     p_receivable_due_date: data.receivableDueDate ?? null,
+    p_expense_branch_id: data.createReceivable ? null : data.expenseBranchId ?? null,
+    p_expense_type_id: data.createReceivable ? null : data.expenseTypeId ?? null,
   });
 
   if (error) {
@@ -307,6 +342,7 @@ export async function withdrawFunds(data: WithdrawFundsData) {
 
   revalidatePath("/dashboard/bank-accounts");
   revalidatePath("/dashboard/receivables");
+  revalidatePath("/dashboard/transactions/expenses");
 }
 
 const categorizeBankTransactionSchema = z.object({

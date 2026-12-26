@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDownLeft, ArrowUpRight, FileText } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 
 import { DashboardWidgetsSkeleton } from "@/components/dashboard/dashboard-loading";
 import { ErrorState } from "@/components/ui/error-state";
@@ -19,12 +19,10 @@ import { cn } from "@/lib/utils";
 import { useBranches } from "@/hooks/use-branches";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useIncomes } from "@/hooks/use-incomes";
-import { useInvoices } from "@/hooks/use-invoices";
 import { useAuthStore } from "@/store/auth";
-import { getDateOnlyMonthKey, getTodayDateKey, getTimestampMonthKey } from "@/utils/dates";
+import { getDateOnlyMonthKey, getTodayDateKey } from "@/utils/dates";
 
 const activityStyles = {
-  Factura: { icon: FileText, sign: "", className: "text-foreground" },
   Ingreso: { icon: ArrowUpRight, sign: "+", className: "text-emerald-700 dark:text-emerald-400" },
   Gasto: { icon: ArrowDownLeft, sign: "-", className: "text-rose-700 dark:text-rose-400" },
 } as const;
@@ -41,13 +39,6 @@ export function BusinessWidgets() {
     error: branchesErrorValue,
     refetch: refetchBranches,
   } = useBranches(userId, allowedBranchIds);
-  const {
-    data: invoices,
-    isLoading: invoicesLoading,
-    isError: invoicesError,
-    error: invoicesErrorValue,
-    refetch: refetchInvoices,
-  } = useInvoices(userId);
   const {
     data: incomes,
     isLoading: incomesLoading,
@@ -101,24 +92,8 @@ export function BusinessWidgets() {
   // One scale for every row, so bar lengths are comparable between branches.
   const branchMax = Math.max(1, ...branchPerformance.flatMap((item) => [item.income, item.expense]));
 
-  const monthInvoices = invoices.filter(
-    (invoice) => getTimestampMonthKey(invoice.created_at) === currentMonthKey,
-  );
-  const monthInvoicedTotal = monthInvoices.reduce(
-    (acc, invoice) => acc + Number(invoice.amount || 0),
-    0,
-  );
-  const averageTicket = monthInvoices.length === 0 ? 0 : monthInvoicedTotal / monthInvoices.length;
-
   const recentActivity = React.useMemo(() => {
     const items = [
-      ...invoices.map((invoice) => ({
-        id: `invoice-${invoice.id}`,
-        title: invoice.client_name || invoice.description || invoice.id,
-        type: "Factura" as const,
-        amount: Number(invoice.amount || 0),
-        date: invoice.created_at,
-      })),
       ...incomes.map((income) => ({
         id: `income-${income.id}`,
         title: income.description || income.friendly_id,
@@ -138,22 +113,19 @@ export function BusinessWidgets() {
     return items
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 6);
-  }, [expenses, incomes, invoices]);
+  }, [expenses, incomes]);
 
   const isError =
     branchesError ||
-    invoicesError ||
     incomesError ||
     expensesError;
   // First truthy error in the spec's listed hook order.
   const firstError =
     branchesErrorValue ??
-    invoicesErrorValue ??
     incomesErrorValue ??
     expensesErrorValue;
   const retryAll = () => {
     refetchBranches();
-    refetchInvoices();
     refetchIncomes();
     refetchExpenses();
   };
@@ -161,7 +133,6 @@ export function BusinessWidgets() {
   const isLoading =
     !userId ||
     branchesLoading ||
-    invoicesLoading ||
     incomesLoading ||
     expensesLoading;
 
@@ -232,17 +203,6 @@ export function BusinessWidgets() {
             Ninguna sucursal tiene ingresos ni gastos este mes.
           </p>
         )}
-        <dl className="flex flex-wrap gap-x-8 gap-y-3 border-t border-border px-5 py-4 text-sm">
-          {[
-            ["Facturas del mes", String(monthInvoices.length)],
-            ["Ticket promedio", formatMoney(averageTicket)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="font-semibold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
       <section aria-labelledby="activity-heading" className="dashboard-panel min-w-0 overflow-hidden xl:col-span-2">

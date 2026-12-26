@@ -40,8 +40,7 @@ Innvox is an internal finance and operations dashboard for managing branches, us
 - `src/app/dashboard/users/` users and branch assignments
 - `src/app/dashboard/branches/` branches
 - `src/app/dashboard/clients/` clients
-- `src/app/dashboard/invoices/` invoices
-- `src/app/dashboard/transactions/incomes/` incomes
+- `src/app/dashboard/transactions/incomes/` incomes; a fiscal invoice (NCF) is issued from an income
 - `src/app/dashboard/transactions/expenses/` expenses
 - `src/app/dashboard/receivables/` receivables
 - `src/app/dashboard/payables/` payables
@@ -103,7 +102,8 @@ Innvox is an internal finance and operations dashboard for managing branches, us
 - `create_income` / `create_expense` - atomic balance update, bank transaction, and movement
 - `transfer_funds` - atomic inter-account transfer
 - `adjust_balance` - atomic balance adjustment
-- `generate_ncf` / `generate_cf` - atomic sequential number generation
+- `generate_ncf` - atomic sequential number generation per receipt type (credito fiscal / consumo)
+- `issue_income_invoice` - issues the invoice of an income with its NCF
 - `delete_financial_movement` - atomic reversal of income/expense
 - `delete_invoice` - NCF release plus deletion
 - `repair_bank_transaction_balances` - recalculate running balances

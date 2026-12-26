@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
 
-import { reverseTransfer } from "@/actions/bank-accounts";
+import { reverseBankMovement, reverseTransfer } from "@/actions/bank-accounts";
 import { CategorizeTransactionForm } from "@/app/dashboard/bank-accounts/components/categorize-transaction-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +97,11 @@ export function TransactionDetailDialog({
 
   const isTransfer =
     transaction.type === "transfer_in" || transaction.type === "transfer_out";
+  const canReverseMovement =
+    canReverseTransfer &&
+    (transaction.type === "deposit" ||
+      transaction.type === "withdrawal" ||
+      transaction.type === "adjustment");
   const canCategorize =
     !!categorizeBranchIds?.length &&
     (transaction.type === "deposit" || transaction.type === "withdrawal") &&
@@ -250,6 +255,40 @@ export function TransactionDetailDialog({
             >
               <Button type="button" variant="destructive" className="w-full">
                 Anular transferencia
+              </Button>
+            </ConfirmDialog>
+          </>
+        ) : null}
+        {canReverseMovement ? (
+          <>
+            <Separator />
+            <ConfirmDialog
+              title="Anular movimiento"
+              description="Se eliminara el movimiento junto con su ingreso, gasto o cuenta por cobrar, y se restaurara el balance de la cuenta."
+              confirmLabel="Anular"
+              onConfirm={async () => {
+                try {
+                  await reverseBankMovement(transaction.id);
+                  toast.success("Movimiento anulado");
+                  void queryClient.invalidateQueries({ queryKey: ["bankAccount"] });
+                  void queryClient.invalidateQueries({ queryKey: ["bankAccounts"] });
+                  void queryClient.invalidateQueries({ queryKey: ["bankTransactions"] });
+                  void queryClient.invalidateQueries({ queryKey: ["incomes"] });
+                  void queryClient.invalidateQueries({ queryKey: ["expenses"] });
+                  void queryClient.invalidateQueries({ queryKey: ["receivables"] });
+                  onOpenChange(false);
+                } catch (error) {
+                  toast.error(
+                    error instanceof Error && error.message
+                      ? error.message
+                      : "No se pudo anular el movimiento",
+                  );
+                  throw error;
+                }
+              }}
+            >
+              <Button type="button" variant="destructive" className="w-full">
+                Anular movimiento
               </Button>
             </ConfirmDialog>
           </>

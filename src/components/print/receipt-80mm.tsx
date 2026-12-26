@@ -43,7 +43,11 @@ export const Receipt80mm = forwardRef<HTMLDivElement, { invoice: Invoice }>(
         <br />
         <hr />
         <div style={{ textAlign: "center" }}>
-          <p style={{ margin: "4px 0" }}>FACTURA CON VALOR FISCAL</p>
+          <p style={{ margin: "4px 0" }}>
+            {invoice.invoice_type === "CONSUMO"
+              ? "FACTURA DE CONSUMO"
+              : "FACTURA CON VALOR FISCAL"}
+          </p>
         </div>
         <hr />
         <div style={{ marginTop: "8px" }}>

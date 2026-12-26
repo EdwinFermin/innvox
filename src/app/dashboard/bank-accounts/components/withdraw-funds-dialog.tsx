@@ -7,9 +7,11 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { ClientsCombobox } from "@/app/dashboard/invoices/components/clients-combobox";
+import { ClientsCombobox } from "@/components/clients-combobox";
 import { withdrawFunds } from "@/actions/bank-accounts";
+import { useBranches } from "@/hooks/use-branches";
 import { useClients } from "@/hooks/use-clients";
+import { useExpenseTypes } from "@/hooks/use-expense-types";
 import { useAuthStore } from "@/store/auth";
 import { BankAccount } from "@/types/bank-account.types";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DialogClose } from "@/components/ui/dialog";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getTodayDateKey } from "@/utils/dates";
 
@@ -27,6 +36,16 @@ const schema = z
     createReceivable: z.boolean(),
     clientId: z.string(),
     dueDate: z.string(),
+    expenseBranchId: z.string(),
+    expenseTypeId: z.string(),
+  })
+  .refine((data) => data.createReceivable || data.expenseBranchId.length > 0, {
+    message: "La sucursal es obligatoria",
+    path: ["expenseBranchId"],
+  })
+  .refine((data) => data.createReceivable || data.expenseTypeId.length > 0, {
+    message: "El tipo de gasto es obligatorio",
+    path: ["expenseTypeId"],
   })
   .refine((data) => !data.createReceivable || data.clientId.length > 0, {
     message: "El cliente es obligatorio",
@@ -54,8 +73,21 @@ export function WithdrawFundsDialog({
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { data: clients } = useClients(user?.id || "");
+  const { data: branches } = useBranches(user?.id || "");
+  const { data: expenseTypes } = useExpenseTypes(user?.id || "");
 
   const receivableBranchId = account.branch_ids?.[0] ?? account.branch_id ?? null;
+  const accountBranchIds = React.useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...(account.branch_ids ?? []),
+          ...(account.branch_id ? [account.branch_id] : []),
+        ]),
+      ).filter((id) => user?.type !== "USER" || (user?.branch_ids ?? []).includes(id)),
+    [account.branch_ids, account.branch_id, user?.type, user?.branch_ids],
+  );
+  const defaultExpenseBranchId = accountBranchIds.length === 1 ? accountBranchIds[0] : "";
 
   const {
     register,
@@ -74,6 +106,8 @@ export function WithdrawFundsDialog({
       createReceivable: false,
       clientId: "",
       dueDate: getTodayDateKey(),
+      expenseBranchId: defaultExpenseBranchId,
+      expenseTypeId: "",
     },
   });
 
@@ -85,9 +119,11 @@ export function WithdrawFundsDialog({
         createReceivable: false,
         clientId: "",
         dueDate: getTodayDateKey(),
+        expenseBranchId: defaultExpenseBranchId,
+        expenseTypeId: "",
       });
     }
-  }, [open, reset]);
+  }, [open, reset, defaultExpenseBranchId]);
 
   const createReceivable = watch("createReceivable");
 
@@ -107,6 +143,8 @@ export function WithdrawFundsDialog({
         receivableClientId: values.createReceivable ? values.clientId : null,
         receivableBranchId: values.createReceivable ? receivableBranchId : null,
         receivableDueDate: values.createReceivable ? values.dueDate : null,
+        expenseBranchId: values.createReceivable ? null : values.expenseBranchId,
+        expenseTypeId: values.createReceivable ? null : values.expenseTypeId,
       });
     },
     onSuccess: () => {
@@ -115,6 +153,7 @@ export function WithdrawFundsDialog({
       queryClient.invalidateQueries({ queryKey: ["bankAccounts"] });
       queryClient.invalidateQueries({ queryKey: ["bankTransactions"] });
       queryClient.invalidateQueries({ queryKey: ["receivables"] });
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
       onOpenChange(false);
     },
     onError: (error: Error) =>
@@ -234,7 +273,74 @@ export function WithdrawFundsDialog({
                   ) : null}
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <div className="space-y-4 pt-1">
+                <p className="text-xs text-muted-foreground">
+                  Sin cuenta por cobrar, el retiro se registra como gasto.
+                </p>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Sucursal</label>
+                  <Controller
+                    control={control}
+                    name="expenseBranchId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={isPending}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Sucursal" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {accountBranchIds.map((id) => (
+                            <SelectItem key={id} value={id}>
+                              {branches.find((branch) => branch.id === id)?.name ?? id}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.expenseBranchId ? (
+                    <p className="text-xs text-red-500">
+                      {errors.expenseBranchId.message}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Tipo de gasto</label>
+                  <Controller
+                    control={control}
+                    name="expenseTypeId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={isPending}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Tipo de gasto" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {expenseTypes.map((type) => (
+                            <SelectItem key={type.id} value={type.id}>
+                              {type.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.expenseTypeId ? (
+                    <p className="text-xs text-red-500">
+                      {errors.expenseTypeId.message}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            )}
           </div>
     </FormDialog>
   );
