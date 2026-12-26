@@ -673,16 +673,17 @@ export default function BankAccountDetailPage() {
       </div>
 
       <Dialog open={printDialogOpen} onOpenChange={setPrintDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Imprimir movimientos</DialogTitle>
+        <DialogContent className="dashboard-dialog-content sm:max-w-md">
+          <DialogHeader className="dashboard-dialog-header">
+            <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">Imprimir movimientos</DialogTitle>
             <DialogDescription>
-              Elige desde que fecha necesitas incluir movimientos en la impresion.
+              Elige desde qué fecha incluir movimientos en la impresión.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2">
-            <label htmlFor="print-from-date" className="text-sm font-medium">
+          <div className="dashboard-dialog-body">
+          <div className="dashboard-field">
+            <label htmlFor="print-from-date" className="dashboard-field-label">
               Movimientos desde
             </label>
             <Input
@@ -692,9 +693,10 @@ export default function BankAccountDetailPage() {
               value={getDateInputValue(printFromDate)}
               onChange={(event) => setPrintFromDate(event.target.value)}
               max={getTodayDateKey()}
+              className="h-11 w-full rounded-2xl border-input bg-background"
             />
-            <p className="text-sm text-muted-foreground">
-              Se imprimiran {printableTransactions.length} movimiento
+            <p className="dashboard-field-hint">
+              Se imprimirán {printableTransactions.length} movimiento
               {printableTransactions.length === 1 ? "" : "s"}
               {printableFromDate
                 ? ` desde el ${format(printableFromDate, "d 'de' MMMM yyyy", { locale: es })}`
@@ -702,12 +704,13 @@ export default function BankAccountDetailPage() {
               .
             </p>
           </div>
+          </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPrintDialogOpen(false)}>
+          <DialogFooter className="dashboard-dialog-footer">
+            <Button variant="outline" className="rounded-2xl" onClick={() => setPrintDialogOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={() => void handlePrintConfirm()}>
+            <Button className="rounded-2xl" onClick={() => void handlePrintConfirm()}>
               Imprimir
             </Button>
           </DialogFooter>

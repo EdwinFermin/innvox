@@ -32,7 +32,7 @@ import { Invoice, INVOICE_TYPE_LABELS } from "@/types/invoice.types";
 const incomeInvoiceSchema = z.object({
   invoiceType: z.enum(["FISCAL", "CONSUMO"]),
   client: z.string().nonempty("El cliente es obligatorio"),
-  description: z.string().min(1, "La descripcion es obligatoria").max(500, "Maximo 500 caracteres"),
+  description: z.string().min(1, "La descripción es obligatoria").max(500, "Máximo 500 caracteres"),
   amount: z.number().min(0, "El monto no puede ser negativo"),
   montoExento: z.number().min(0),
   montoGravado: z.number().min(0),
@@ -160,7 +160,7 @@ export function IncomeInvoiceDialog({
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: IncomeInvoiceFormValues) => {
-      if (!income) throw new Error("No se encontro el ingreso.");
+      if (!income) throw new Error("No se encontró el ingreso.");
 
       const fields = {
         clientId: data.client,
@@ -194,7 +194,7 @@ export function IncomeInvoiceDialog({
       onClose();
     },
     onError: (error: Error) => {
-      toast.error(error?.message || "Ocurrio un error inesperado.");
+      toast.error(error?.message || "Ocurrió un error inesperado.");
     },
   });
 
@@ -213,7 +213,7 @@ export function IncomeInvoiceDialog({
             ? `NCF ${invoice.ncf ?? "—"} · ${invoice.id}`
             : `Comprobante fiscal sobre el ingreso ${income?.friendly_id ?? ""}. Revisa el detalle antes de emitirlo.`
         }
-        contentClassName="max-h-[90vh] max-w-3xl overflow-y-auto"
+        contentClassName="sm:max-w-3xl"
         onSubmit={onSubmit}
         isSubmitting={isPending}
         canSubmit={isValid}
@@ -221,11 +221,11 @@ export function IncomeInvoiceDialog({
         submittingLabel="Emitiendo…"
         footer={
           invoice ? (
-            <DialogFooter className="dashboard-dialog-footer">
+            <DialogFooter>
               {canVoid ? (
                 <ConfirmDialog
                   title="Anular factura"
-                  description="Se eliminara la factura y su NCF quedara disponible para la proxima factura del mismo tipo."
+                  description="Se eliminará la factura y su NCF quedará disponible para la próxima factura del mismo tipo."
                   confirmLabel="Anular"
                   onConfirm={async () => {
                     try {
@@ -290,7 +290,7 @@ export function IncomeInvoiceDialog({
                     onValueChange={field.onChange}
                     disabled={!!invoice || isPending}
                   >
-                    <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -305,7 +305,7 @@ export function IncomeInvoiceDialog({
               />
               {invoice ? (
                 <p className="dashboard-field-hint">
-                  El tipo no cambia una vez asignado el NCF. Para cambiarlo, anula la factura y emitela de nuevo.
+                  El tipo no cambia una vez asignado el NCF. Para cambiarlo, anula la factura y emítela de nuevo.
                 </p>
               ) : null}
             </div>
@@ -333,7 +333,7 @@ export function IncomeInvoiceDialog({
                 type="number"
                 step="0.01"
                 placeholder="0.00"
-                className="h-11 rounded-2xl border-border/70 bg-background"
+                className="h-11 w-full rounded-2xl border-input bg-background"
                 {...register("amount", { setValueAs: (v) => (v === "" ? 0 : Number(v)) })}
               />
               {errors.amount && <p className="dashboard-field-error">{errors.amount.message}</p>}
@@ -347,7 +347,7 @@ export function IncomeInvoiceDialog({
                 id="description"
                 rows={5}
                 placeholder="Detalle de la factura…"
-                className="rounded-2xl border-border/70 bg-background"
+                className="rounded-2xl border-input bg-background"
                 {...register("description")}
               />
               {errors.description && (
@@ -381,7 +381,7 @@ export function IncomeInvoiceDialog({
                     <Input
                       value={Number(value) || 0}
                       readOnly
-                      className="h-11 rounded-2xl border-border/70 bg-background"
+                      className="h-11 w-full rounded-2xl border-input bg-background"
                     />
                   </div>
                 </div>

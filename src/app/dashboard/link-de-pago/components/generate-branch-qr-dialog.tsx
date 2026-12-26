@@ -64,7 +64,7 @@ export function GenerateBranchQrDialog({ branches }: GenerateBranchQrDialogProps
 
     try {
       await navigator.clipboard.writeText(publicLink);
-      toast.success("Link publico copiado");
+      toast.success("Link público copiado");
     } catch {
       toast.error("No se pudo copiar el link");
     }
@@ -245,9 +245,9 @@ export function GenerateBranchQrDialog({ branches }: GenerateBranchQrDialogProps
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="dashboard-dialog-content max-h-[90vh] max-w-lg w-[calc(100vw-2rem)] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="dashboard-dialog-content sm:max-w-lg">
         <DialogHeader className="dashboard-dialog-header">
-          <DialogTitle className="text-2xl font-semibold tracking-[-0.03em]">QR por sucursal</DialogTitle>
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">QR por sucursal</DialogTitle>
           <DialogDescription className="max-w-md leading-6">
             Genera el QR público de cobro por sucursal y descarga una versión lista para imprimir o compartir.
           </DialogDescription>
@@ -258,7 +258,7 @@ export function GenerateBranchQrDialog({ branches }: GenerateBranchQrDialogProps
             <div className="dashboard-field">
               <label className="dashboard-field-label">Sucursal</label>
               <Select value={branchId} onValueChange={setBranchId}>
-                <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background data-[size=default]:h-11">
+                <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                   <SelectValue placeholder="Selecciona una sucursal" />
                 </SelectTrigger>
                 <SelectContent>
@@ -272,7 +272,7 @@ export function GenerateBranchQrDialog({ branches }: GenerateBranchQrDialogProps
             </div>
 
             {publicLink ? (
-              <div className="space-y-4 rounded-2xl border border-border/70 bg-muted/70 p-5 sm:p-6">
+              <div className="space-y-4">
                 <div className="flex justify-center">
                   <Image
                     src={qrCodeUrl}
@@ -285,15 +285,15 @@ export function GenerateBranchQrDialog({ branches }: GenerateBranchQrDialogProps
                 </div>
 
                 <div className="dashboard-field">
-                  <label className="dashboard-field-label">Link publico</label>
-                  <Input value={publicLink} readOnly className="h-11 rounded-2xl border-border/70 bg-background" />
+                  <label className="dashboard-field-label">Link público</label>
+                  <Input value={publicLink} readOnly className="h-11 w-full rounded-2xl border-input bg-background" />
                 </div>
 
-                <div className="rounded-2xl border border-dashed border-border/70 bg-muted/60 p-4 text-sm text-muted-foreground">
+                <div className="dashboard-field-hint">
                   Descarga una imagen lista para imprimir y colocar en la sucursal.
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Button type="button" variant="outline" className="h-auto min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3 text-center whitespace-normal" onClick={handleCopy}>
                     <Copy className="h-4 w-4" />
                     Copiar
@@ -329,7 +329,7 @@ export function GenerateBranchQrDialog({ branches }: GenerateBranchQrDialogProps
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-border/70 bg-muted/60 p-6 text-center text-sm text-muted-foreground">
-                Selecciona una sucursal para generar su QR y copiar el link publico.
+                Selecciona una sucursal para generar su QR y copiar el link público.
               </div>
             )}
           </div>

@@ -137,14 +137,14 @@ export function RewardExpenseDialog({
       onOpenChange={onOpenChange}
       title="Crear gasto de recompensa"
       description={`${client.name} completó 10 tokens. Registra el gasto antes de reiniciar la tarjeta.`}
-      contentClassName="dashboard-dialog-content max-w-lg"
+      contentClassName="sm:max-w-lg"
       onSubmit={onSubmit}
       isSubmitting={rewardMutation.isPending}
       canSubmit={isValid}
       submitLabel="Crear gasto y reiniciar"
       submittingLabel="Procesando..."
       footer={
-        <DialogFooter className="gap-2 border-t border-border/60 bg-muted/15 px-6 py-4 sm:px-7">
+        <DialogFooter className="gap-2">
           <Button
             type="button"
             variant="outline"
@@ -176,7 +176,7 @@ export function RewardExpenseDialog({
                   step="0.01"
                   min="0"
                   placeholder="0.00"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   disabled={rewardMutation.isPending}
                   {...register("amount")}
                 />
@@ -194,7 +194,7 @@ export function RewardExpenseDialog({
                   }
                   disabled={rewardMutation.isPending}
                 >
-                  <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     {selectedAccount ? (
                       <BankAccountOptionContent account={selectedAccount} />
                     ) : (

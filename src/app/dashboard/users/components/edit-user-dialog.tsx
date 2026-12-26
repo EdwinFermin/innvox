@@ -99,7 +99,7 @@ export function EditUserDialog({ user }: { user: User }) {
       onOpenChange={setOpen}
       title="Editar usuario"
       description="Ajusta nombre, rol y sucursales disponibles sin cambiar el correo de acceso."
-      contentClassName="max-h-[90vh] max-w-2xl overflow-y-auto"
+      contentClassName="sm:max-w-2xl"
       trigger={
         <button
           type="button"
@@ -122,7 +122,7 @@ export function EditUserDialog({ user }: { user: User }) {
                 <Input
                   id="edit-user-name"
                   placeholder="Nombre completo…"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("name")}
                   disabled={isPending}
                 />
@@ -146,7 +146,7 @@ export function EditUserDialog({ user }: { user: User }) {
                   }
                   disabled={isPending}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     <SelectValue placeholder="Selecciona un rol" />
                   </SelectTrigger>
                   <SelectContent>

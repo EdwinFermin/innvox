@@ -85,7 +85,7 @@ export function GenerateAccountsQrDialog({
 
     try {
       await navigator.clipboard.writeText(publicLink);
-      toast.success("Link publico copiado");
+      toast.success("Link público copiado");
     } catch {
       toast.error("No se pudo copiar el link");
     }
@@ -238,7 +238,7 @@ export function GenerateAccountsQrDialog({
 
         context.fillStyle = "#556a63";
         context.font = "400 14px Arial";
-        const accountLabel = account.account_number || "Numero no disponible";
+        const accountLabel = account.account_number || "Número no disponible";
         context.fillText(accountLabel, 430, rowY + 20);
 
         context.textAlign = "right";
@@ -379,16 +379,16 @@ export function GenerateAccountsQrDialog({
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-lg w-[calc(100vw-2rem)] overflow-x-hidden max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-bold text-2xl">
-            QR Cuentas por sucursal
+      <DialogContent className="dashboard-dialog-content sm:max-w-lg">
+        <DialogHeader className="dashboard-dialog-header">
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">
+            QR de cuentas por sucursal
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="dashboard-dialog-body">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Sucursal</label>
+            <label className="dashboard-field-label">Sucursal</label>
             <Select value={branchId} onValueChange={setBranchId}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecciona una sucursal" />
@@ -404,7 +404,7 @@ export function GenerateAccountsQrDialog({
           </div>
 
           {publicLink ? (
-            <div className="space-y-4 rounded-2xl border bg-muted/20 p-4">
+            <div className="space-y-4">
               <div className="flex justify-center">
                 <Image
                   src={qrCodeUrl}
@@ -417,20 +417,20 @@ export function GenerateAccountsQrDialog({
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Link publico</label>
+                <label className="dashboard-field-label">Link público</label>
                 <Input value={publicLink} readOnly />
               </div>
 
-              <div className="rounded-[0.7rem] border border-dashed border-border/70 bg-muted/60 p-4 text-sm text-muted-foreground">
+              <div className="dashboard-field-hint">
                 Descarga una imagen lista para imprimir y colocar en la
                 sucursal. Los clientes podran escanear el QR para ver las
                 cuentas bancarias disponibles.
               </div>
 
-              <div className="rounded-[0.7rem] border border-border/70 bg-card p-4">
+              <div>
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                    <p className="dashboard-field-label">
                       Cuentas en el afiche
                     </p>
                     <p className="mt-1 text-sm text-foreground">
@@ -473,7 +473,7 @@ export function GenerateAccountsQrDialog({
                           {account.account_name}
                         </p>
                         <p className="mt-1 font-mono text-sm text-foreground">
-                          {account.account_number || "Numero no disponible"}
+                          {account.account_number || "Número no disponible"}
                         </p>
                       </div>
                     ))
@@ -485,7 +485,7 @@ export function GenerateAccountsQrDialog({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Button
                   type="button"
                   variant="outline"
@@ -529,7 +529,7 @@ export function GenerateAccountsQrDialog({
           ) : (
             <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
               Selecciona una sucursal para generar su QR y copiar el link
-              publico.
+              público.
             </div>
           )}
         </div>

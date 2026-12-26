@@ -118,7 +118,7 @@ export function NewReceivableDialog({
       onOpenChange={setOpen}
       title="Nueva cuenta por cobrar"
       description="Registra un cobro pendiente y deja claro su vencimiento, estado y referencia operativa para seguimiento."
-      contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
+      contentClassName="sm:max-w-xl lg:max-w-2xl"
       trigger={
         trigger !== undefined ? trigger : (
           <Button
@@ -145,7 +145,7 @@ export function NewReceivableDialog({
                     onValueChange={(val) => setValue("branch_id", val, { shouldValidate: true })}
                     disabled={isPending}
                   >
-                    <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona una sucursal" />
                     </SelectTrigger>
                     <SelectContent>
@@ -184,7 +184,7 @@ export function NewReceivableDialog({
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    className="h-11 rounded-2xl border-border/70 bg-background"
+                    className="h-11 w-full rounded-2xl border-input bg-background"
                     {...register("amount")}
                     disabled={isPending}
                   />
@@ -200,7 +200,7 @@ export function NewReceivableDialog({
                     {...register("due_date")}
                     value={getDateInputValue(watch("due_date"))}
                     disabled={isPending}
-                    className="h-11 w-full rounded-2xl border border-input bg-background px-3"
+                    className="h-11 w-full rounded-2xl border-input bg-background border px-3 text-sm dark:bg-input/30 dark:[color-scheme:dark]"
                   />
                   {errors.due_date && <p className="dashboard-field-error">{errors.due_date.message}</p>}
                 </div>
@@ -212,7 +212,7 @@ export function NewReceivableDialog({
                     onValueChange={(val) => setValue("status", val, { shouldValidate: true })}
                     disabled={isPending}
                   >
-                    <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona un estado" />
                     </SelectTrigger>
                     <SelectContent>
@@ -238,7 +238,7 @@ export function NewReceivableDialog({
               <Textarea
                 rows={4}
                 placeholder="Detalle de la cuenta…"
-                className="rounded-2xl border-border/70 bg-background"
+                className="rounded-2xl border-input bg-background"
                 {...register("description")}
                 disabled={isPending}
               />

@@ -1,5 +1,6 @@
 "use client";
 
+import { BalanceImpact } from "@/components/dashboard/balance-impact";
 import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -118,8 +119,8 @@ export function ReceivablePaymentDialog({
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: Values) => {
-      if (!user?.id) throw new Error("No se encontro el usuario autenticado.");
-      if (!receivable) throw new Error("No se encontro la cuenta por cobrar.");
+      if (!user?.id) throw new Error("No se encontró el usuario autenticado.");
+      if (!receivable) throw new Error("No se encontró la cuenta por cobrar.");
 
       await payReceivable({
         receivableId: receivable.id,
@@ -138,7 +139,7 @@ export function ReceivablePaymentDialog({
       onOpenChange(false);
     },
     onError: (error: Error) =>
-      toast.error(error.message || "Ocurrio un error inesperado."),
+      toast.error(error.message || "Ocurrió un error inesperado."),
   });
 
   const formatCurrency = (value: number) =>
@@ -157,7 +158,7 @@ export function ReceivablePaymentDialog({
           ? `${receivable.name} · Total: ${formatCurrency(receivable.amount)} · Abonado: ${formatCurrency(receivable.paid_amount)} · Pendiente: ${formatCurrency(outstanding)}`
           : undefined
       }
-      contentClassName="max-w-lg w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto"
+      contentClassName="sm:max-w-lg"
       onSubmit={handleSubmit((values) => mutate(values as Values))}
       isSubmitting={isPending}
       canSubmit={isValid}
@@ -180,7 +181,7 @@ export function ReceivablePaymentDialog({
       }
     >
           <div className="space-y-2">
-            <label className="text-sm font-medium">Monto del cobro</label>
+            <label className="dashboard-field-label">Monto del cobro</label>
             <Input
               type="number"
               step="0.01"
@@ -188,7 +189,7 @@ export function ReceivablePaymentDialog({
               disabled={isPending}
             />
             {errors.amount ? (
-              <p className="text-xs text-red-500">{errors.amount.message}</p>
+              <p className="dashboard-field-error">{errors.amount.message}</p>
             ) : null}
           </div>
 
@@ -199,7 +200,7 @@ export function ReceivablePaymentDialog({
             </p>
           ) : (
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tipo de ingreso</label>
+              <label className="dashboard-field-label">Tipo de ingreso</label>
               <Select
                 value={watch("incomeTypeId")}
                 onValueChange={(val) =>
@@ -207,7 +208,7 @@ export function ReceivablePaymentDialog({
                 }
                 disabled={isPending}
               >
-                <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
+                <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                   <SelectValue placeholder="Selecciona un tipo" />
                 </SelectTrigger>
                 <SelectContent>
@@ -219,13 +220,13 @@ export function ReceivablePaymentDialog({
                 </SelectContent>
               </Select>
               {errors.incomeTypeId ? (
-                <p className="text-xs text-red-500">{errors.incomeTypeId.message}</p>
+                <p className="dashboard-field-error">{errors.incomeTypeId.message}</p>
               ) : null}
             </div>
           )}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Cuenta financiera</label>
+            <label className="dashboard-field-label">Cuenta financiera</label>
             <Select
               value={selectedAccountId}
               onValueChange={(val) =>
@@ -233,7 +234,7 @@ export function ReceivablePaymentDialog({
               }
               disabled={isPending}
             >
-              <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
+              <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                 {selectedAccount ? (
                   <BankAccountOptionContent account={selectedAccount} />
                 ) : (
@@ -249,12 +250,17 @@ export function ReceivablePaymentDialog({
               </SelectContent>
             </Select>
             {errors.bankAccountId ? (
-              <p className="text-xs text-red-500">{errors.bankAccountId.message}</p>
+              <p className="dashboard-field-error">{errors.bankAccountId.message}</p>
             ) : null}
           </div>
 
+          <BalanceImpact
+            account={selectedAccount}
+            lines={[{ label: "Este cobro", amount: (Number(watch("amount")) || 0) }]}
+          />
+
           <div className="space-y-2">
-            <label className="text-sm font-medium">Fecha</label>
+            <label className="dashboard-field-label">Fecha</label>
             <Input
               type="date"
               max={getTodayDateKey()}
@@ -262,7 +268,7 @@ export function ReceivablePaymentDialog({
               disabled={isPending}
             />
             {errors.date ? (
-              <p className="text-xs text-red-500">{errors.date.message}</p>
+              <p className="dashboard-field-error">{errors.date.message}</p>
             ) : null}
           </div>
     </FormDialog>

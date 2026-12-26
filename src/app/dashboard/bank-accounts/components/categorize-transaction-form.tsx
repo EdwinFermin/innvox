@@ -71,17 +71,17 @@ export function CategorizeTransactionForm({
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-sm font-medium">
+        <p className="dashboard-field-label">
           {kind === "income" ? "Registrar como ingreso" : "Registrar como gasto"}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="dashboard-field-hint">
           Este movimiento no aparece en los reportes. Al categorizarlo se crea
-          el {kind === "income" ? "ingreso" : "gasto"} sin cambiar el balance.
+          el {kind === "income" ? "ingreso" : "gasto"} sin cambiar el saldo.
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Select value={branchId} onValueChange={setBranchId} disabled={isPending}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
             <SelectValue placeholder="Sucursal" />
           </SelectTrigger>
           <SelectContent>
@@ -93,7 +93,7 @@ export function CategorizeTransactionForm({
           </SelectContent>
         </Select>
         <Select value={typeId} onValueChange={setTypeId} disabled={isPending}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
             <SelectValue
               placeholder={kind === "income" ? "Tipo de ingreso" : "Tipo de gasto"}
             />
@@ -109,11 +109,11 @@ export function CategorizeTransactionForm({
       </div>
       <Button
         type="button"
-        className="w-full"
+        className="w-full rounded-2xl"
         disabled={!branchId || !typeId || isPending}
         onClick={() => mutate()}
       >
-        {isPending ? "Procesando..." : "Categorizar"}
+        {isPending ? "Procesando…" : "Categorizar"}
       </Button>
     </div>
   );

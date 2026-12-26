@@ -148,6 +148,7 @@ const getColumns = (queryClient: QueryClient, canDelete: boolean): ColumnDef<Use
           {canDelete && (
             <ConfirmDialog
               title="Restablecer contraseña"
+              tone="default"
               description={`La contraseña de ${row.row.original.name} se cambiará a ${DEFAULT_RESET_PASSWORD}.`}
               confirmLabel="Restablecer"
               onConfirm={async () => {
@@ -173,7 +174,7 @@ const getColumns = (queryClient: QueryClient, canDelete: boolean): ColumnDef<Use
           {canDelete && (
             <ConfirmDialog
               title="Eliminar usuario"
-              description="Esta accion eliminara el acceso del usuario al sistema."
+              description="Esta acción eliminará el acceso del usuario al sistema."
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {

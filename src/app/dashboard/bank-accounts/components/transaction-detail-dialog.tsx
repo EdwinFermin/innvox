@@ -7,17 +7,17 @@ import { toast } from "sonner";
 
 import { reverseBankMovement, reverseTransfer } from "@/actions/bank-accounts";
 import { CategorizeTransactionForm } from "@/app/dashboard/bank-accounts/components/categorize-transaction-form";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
 import { BankTransaction, BankTransactionType } from "@/types/bank-transaction.types";
+import { cn } from "@/lib/utils";
 import { formatDateOnly } from "@/utils/dates";
 
 const formatCurrency = (amount: number, currency: string): string => {
@@ -41,23 +41,6 @@ const getTransactionTypeLabel = (type: BankTransactionType): string => {
   return labels[type];
 };
 
-const getTransactionTypeBadgeClassName = (type: BankTransactionType): string => {
-  switch (type) {
-    case "deposit":
-    case "transfer_in":
-      return "border-transparent bg-emerald-100 text-emerald-800";
-    case "withdrawal":
-    case "transfer_out":
-    case "lbtr_fee":
-    case "transfer_tax":
-      return "border-transparent bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-400";
-    case "adjustment":
-      return "border-transparent bg-amber-100 text-amber-800";
-    default:
-      return "border-transparent bg-slate-100 text-slate-800";
-  }
-};
-
 interface TransactionDetailDialogProps {
   transaction: BankTransaction | null;
   open: boolean;
@@ -72,11 +55,9 @@ interface TransactionDetailDialogProps {
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        {label}
-      </p>
-      <div className="text-sm text-foreground">{children}</div>
+    <div className="flex items-baseline justify-between gap-6 py-2.5 text-sm">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }
@@ -115,109 +96,91 @@ export function TransactionDetailDialog({
     transaction.type === "transfer_tax" ||
     transaction.amount < 0;
 
+  const branchName = transaction.linked_branch_id
+    ? branchNameById[transaction.linked_branch_id]
+    : undefined;
+  const createdByName = transaction.created_by
+    ? userNameById[transaction.created_by]
+    : undefined;
+  const isUncategorized =
+    (transaction.type === "deposit" || transaction.type === "withdrawal") &&
+    !transaction.linked_income_id &&
+    !transaction.linked_expense_id;
+
   const relatedAccount = transaction.related_account_name
     ? `${transaction.related_account_name}${transaction.related_account_number_last4 ? ` ****${transaction.related_account_number_last4}` : ""}`
     : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Detalle de transaccion</DialogTitle>
-          <p className="font-mono text-xs text-muted-foreground">
-            {transaction.friendly_id}
-          </p>
+      <DialogContent className="dashboard-dialog-content sm:max-w-md">
+        <DialogHeader className="dashboard-dialog-header">
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">
+            {getTransactionTypeLabel(transaction.type)}
+          </DialogTitle>
+          <DialogDescription>
+            <span className="font-mono text-xs">{transaction.friendly_id}</span>
+            {" · "}
+            {formatDateOnly(transaction.date, "d 'de' MMMM yyyy", es) ?? "Sin fecha"}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-4">
-          <DetailRow label="Fecha">
-            {formatDateOnly(transaction.date, "d 'de' MMMM yyyy", es) ?? "—"}
-          </DetailRow>
-          <DetailRow label="Tipo">
-            <Badge
-              variant="outline"
-              className={getTransactionTypeBadgeClassName(transaction.type)}
-            >
-              {getTransactionTypeLabel(transaction.type)}
-            </Badge>
-          </DetailRow>
-          <DetailRow label="Monto">
-            <span className={isNegative ? "text-red-500" : "text-green-600"}>
-              {isNegative ? "-" : "+"}
-              {formatCurrency(Math.abs(transaction.amount), currency)}
-            </span>
-          </DetailRow>
-          <DetailRow label="Balance despues">
-            {formatCurrency(transaction.balance_after, currency)}
-          </DetailRow>
-        </div>
-
-        <Separator />
-
-        <div className="space-y-3">
-          <DetailRow label="Descripcion">
-            {transaction.description || "—"}
-          </DetailRow>
-          <DetailRow label="Sucursal">
-            {transaction.linked_branch_id
-              ? branchNameById[transaction.linked_branch_id] ?? "—"
-              : "—"}
-          </DetailRow>
-        </div>
-
-        <Separator />
-
-        <div className="grid grid-cols-2 gap-4">
-          <DetailRow label="Ingreso vinculado">
-            {transaction.linked_income_friendly_id ? (
-              <span className="font-mono text-xs">
-                {transaction.linked_income_friendly_id}
-              </span>
-            ) : (
-              "—"
+        <div className="dashboard-dialog-body">
+        <div className="tabular-nums">
+          <p
+            className={cn(
+              "text-3xl font-semibold tracking-[-0.03em]",
+              isNegative ? "text-destructive" : "text-emerald-600 dark:text-emerald-400",
             )}
-          </DetailRow>
-          <DetailRow label="Gasto vinculado">
-            {transaction.linked_expense_friendly_id ? (
-              <span className="font-mono text-xs">
-                {transaction.linked_expense_friendly_id}
-              </span>
-            ) : (
-              "—"
-            )}
-          </DetailRow>
-          <DetailRow label="Cuenta relacionada">
-            {relatedAccount ?? "—"}
-          </DetailRow>
-          <DetailRow label="Transferencia relacionada">
-            {transaction.related_transfer_friendly_id ? (
-              <span className="font-mono text-xs">
-                {transaction.related_transfer_friendly_id}
-              </span>
-            ) : (
-              "—"
-            )}
-          </DetailRow>
+          >
+            {isNegative ? "−" : "+"}
+            {formatCurrency(Math.abs(transaction.amount), currency)}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Saldo después: {formatCurrency(transaction.balance_after, currency)}
+          </p>
         </div>
 
-        <Separator />
+        <dl className="divide-y divide-border/60 border-y border-border/60">
+          {transaction.description ? (
+            <DetailRow label="Descripción">{transaction.description}</DetailRow>
+          ) : null}
+          {branchName ? <DetailRow label="Sucursal">{branchName}</DetailRow> : null}
+          {transaction.linked_income_friendly_id ? (
+            <DetailRow label="Ingreso">
+              <span className="font-mono text-xs">{transaction.linked_income_friendly_id}</span>
+            </DetailRow>
+          ) : null}
+          {transaction.linked_expense_friendly_id ? (
+            <DetailRow label="Gasto">
+              <span className="font-mono text-xs">{transaction.linked_expense_friendly_id}</span>
+            </DetailRow>
+          ) : null}
+          {relatedAccount ? (
+            <DetailRow label={transaction.type === "transfer_in" ? "Cuenta de origen" : "Cuenta de destino"}>
+              {relatedAccount}
+            </DetailRow>
+          ) : null}
+          {transaction.related_transfer_friendly_id ? (
+            <DetailRow label="Transferencia">
+              <span className="font-mono text-xs">{transaction.related_transfer_friendly_id}</span>
+            </DetailRow>
+          ) : null}
+          {createdByName ? <DetailRow label="Registrado por">{createdByName}</DetailRow> : null}
+          {transaction.created_at ? (
+            <DetailRow label="Registrado el">
+              {format(new Date(transaction.created_at), "d 'de' MMMM yyyy, HH:mm", { locale: es })}
+            </DetailRow>
+          ) : null}
+        </dl>
 
-        <div className="grid grid-cols-2 gap-4">
-          <DetailRow label="Creado por">
-            {transaction.created_by
-              ? userNameById[transaction.created_by] ?? "—"
-              : "—"}
-          </DetailRow>
-          <DetailRow label="Fecha de creacion">
-            {transaction.created_at
-              ? format(new Date(transaction.created_at), "d 'de' MMMM yyyy, HH:mm", { locale: es })
-              : "—"}
-          </DetailRow>
-        </div>
+        {isUncategorized && !canCategorize ? (
+          <p className="dashboard-field-hint">
+            Este movimiento no tiene ingreso ni gasto asociado, así que no aparece en los reportes.
+          </p>
+        ) : null}
 
         {canCategorize ? (
-          <>
-            <Separator />
             <CategorizeTransactionForm
               key={transaction.id}
               transaction={transaction}
@@ -225,15 +188,15 @@ export function TransactionDetailDialog({
               branchNameById={branchNameById}
               onDone={() => onOpenChange(false)}
             />
-          </>
         ) : null}
+        </div>
 
+        {(canReverseTransfer && isTransfer) || canReverseMovement ? (
+        <div className="dashboard-dialog-footer flex justify-end">
         {canReverseTransfer && isTransfer ? (
-          <>
-            <Separator />
             <ConfirmDialog
               title="Anular transferencia"
-              description="Se eliminaran ambos movimientos y sus comisiones, y se restauraran los balances de las dos cuentas."
+              description={`Se eliminarán los dos movimientos de la transferencia ${transaction.related_transfer_friendly_id ?? transaction.friendly_id} y sus comisiones. Las dos cuentas volverán al saldo que tenían.`}
               confirmLabel="Anular"
               onConfirm={async () => {
                 try {
@@ -253,18 +216,15 @@ export function TransactionDetailDialog({
                 }
               }}
             >
-              <Button type="button" variant="destructive" className="w-full">
+              <Button type="button" variant="destructive" className="rounded-2xl">
                 Anular transferencia
               </Button>
             </ConfirmDialog>
-          </>
         ) : null}
         {canReverseMovement ? (
-          <>
-            <Separator />
             <ConfirmDialog
               title="Anular movimiento"
-              description="Se eliminara el movimiento junto con su ingreso, gasto o cuenta por cobrar, y se restaurara el balance de la cuenta."
+              description={`Se eliminará ${transaction.friendly_id} por ${formatCurrency(Math.abs(transaction.amount), currency)} junto con su ingreso, gasto o cuenta por cobrar. La cuenta volverá al saldo que tenía.`}
               confirmLabel="Anular"
               onConfirm={async () => {
                 try {
@@ -287,11 +247,12 @@ export function TransactionDetailDialog({
                 }
               }}
             >
-              <Button type="button" variant="destructive" className="w-full">
+              <Button type="button" variant="destructive" className="rounded-2xl">
                 Anular movimiento
               </Button>
             </ConfirmDialog>
-          </>
+        ) : null}
+        </div>
         ) : null}
       </DialogContent>
     </Dialog>

@@ -250,6 +250,7 @@ const getColumns = (
           {row.row.original.status === "pending" && (
             <ConfirmDialog
               title="Marcar como pagado"
+              tone="default"
               description={`Confirma que recibiste ${currencyFormatter.format(Number(row.row.original.amount || 0))} del link ${row.row.original.friendly_id}. El cliente dejará de verlo.`}
               confirmLabel="Marcar como pagado"
               onConfirm={async () => {
@@ -271,7 +272,7 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar link de pago"
-              description="Esta accion eliminara el link de pago de forma permanente."
+              description="Esta acción eliminará el link de pago de forma permanente."
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {

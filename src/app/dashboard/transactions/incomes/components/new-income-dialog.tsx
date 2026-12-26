@@ -1,5 +1,6 @@
 "use client";
 
+import { BalanceImpact } from "@/components/dashboard/balance-impact";
 import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -200,7 +201,7 @@ export function NewIncomeDialog({
           ? "Actualiza la cuenta financiera asociada a este ingreso sin cambiar el resto de la operación."
           : "Registra una entrada de dinero con su sucursal, tipo, fecha y cuenta financiera asociada."
       }
-      contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
+      contentClassName="sm:max-w-xl lg:max-w-2xl"
       trigger={
         trigger !== undefined ? trigger : (
           <Button variant="default" className="w-full rounded-2xl sm:w-auto" onClick={() => reset()}>
@@ -223,7 +224,7 @@ export function NewIncomeDialog({
                     onValueChange={(val) => setValue("branchId", val, { shouldValidate: true })}
                     disabled={isPending || isEditMode}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona una sucursal" />
                     </SelectTrigger>
                     <SelectContent>
@@ -244,7 +245,7 @@ export function NewIncomeDialog({
                     onValueChange={(val) => setValue("incomeTypeId", val, { shouldValidate: true })}
                     disabled={isPending || isEditMode}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona un tipo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -266,7 +267,7 @@ export function NewIncomeDialog({
                     value={getDateInputValue(watch("date"))}
                     disabled={isPending || isEditMode}
                     max={getTodayDateKey()}
-                    className="h-11 w-full rounded-2xl border border-input bg-background px-3"
+                    className="h-11 w-full rounded-2xl border-input bg-background border px-3 text-sm dark:bg-input/30 dark:[color-scheme:dark]"
                   />
                   {errors.date && <p className="dashboard-field-error">{errors.date.message}</p>}
                 </div>
@@ -278,7 +279,7 @@ export function NewIncomeDialog({
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    className="h-11 rounded-2xl border-border/70 bg-background"
+                    className="h-11 w-full rounded-2xl border-input bg-background"
                     {...register("amount")}
                     disabled={isPending || isEditMode}
                   />
@@ -294,7 +295,7 @@ export function NewIncomeDialog({
                     onValueChange={(val) => setValue("bankAccountId", val, { shouldValidate: true })}
                     disabled={isPending || !selectedBranchId}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       {selectedAccount ? (
                         <BankAccountOptionContent account={selectedAccount} />
                       ) : (
@@ -314,14 +315,14 @@ export function NewIncomeDialog({
                   )}
                 </div>
 
-                <div className="dashboard-field mt-auto">
-                  <label className="dashboard-field-label">Estado del formulario</label>
-                  <p className="dashboard-field-hint dashboard-info-surface leading-6">
-                    {selectedBranchId
-                      ? "La lista de cuentas se filtra automaticamente según la sucursal seleccionada."
-                      : "Selecciona una sucursal para habilitar las cuentas financieras disponibles."}
-                  </p>
-                </div>
+                {!selectedBranchId ? (
+                  <p className="dashboard-field-hint">Selecciona una sucursal para ver sus cuentas.</p>
+                ) : !isEditMode ? (
+                  <BalanceImpact
+                    account={selectedAccount}
+                    lines={[{ label: "Este ingreso", amount: Number(watch("amount")) || 0 }]}
+                  />
+                ) : null}
               </div>
             </div>
 
@@ -331,7 +332,7 @@ export function NewIncomeDialog({
                 <Textarea
                   rows={4}
                   placeholder="Detalle del ingreso…"
-                  className="rounded-2xl border-border/70 bg-background"
+                  className="rounded-2xl border-input bg-background"
                   {...register("description")}
                   disabled={isPending}
                 />

@@ -55,7 +55,7 @@ export function NewBranchDialog() {
       onOpenChange={setOpen}
       title="Nueva sucursal"
       description="Define una nueva sede operativa con nombre y código para organizar ventas, usuarios y movimientos."
-      contentClassName="max-h-[90vh] max-w-lg overflow-y-auto"
+      contentClassName="sm:max-w-lg"
       trigger={
         <Button
           variant="default"
@@ -83,7 +83,7 @@ export function NewBranchDialog() {
                 <Input
                   id="branch-name"
                   placeholder="Nombre de la sucursal…"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("name")}
                   disabled={isPending}
                 />
@@ -97,7 +97,7 @@ export function NewBranchDialog() {
                 <Input
                   id="branch-code"
                   placeholder="Ej. SDQ-01…"
-                  className="h-11 rounded-2xl border-border/70 bg-background font-mono"
+                  className="h-11 w-full rounded-2xl border-input bg-background font-mono"
                   {...register("code")}
                   disabled={isPending}
                 />

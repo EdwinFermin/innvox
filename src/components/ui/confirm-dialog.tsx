@@ -19,6 +19,8 @@ interface ConfirmDialogProps {
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** "destructive" (default) for actions that remove or undo something. */
+  tone?: "destructive" | "default";
   onConfirm: () => Promise<void> | void;
   children: React.ReactNode;
 }
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
+  tone = "destructive",
   onConfirm,
   children,
 }: ConfirmDialogProps) {
@@ -54,11 +57,11 @@ export function ConfirmDialog({
     >
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
 
-      <AlertDialogContent className="dashboard-dialog-content overflow-hidden p-0">
-        <AlertDialogHeader className="dashboard-dialog-header">
+      <AlertDialogContent className="dashboard-dialog-content">
+        <AlertDialogHeader className="dashboard-dialog-header border-b-0">
           <AlertDialogTitle className="text-xl font-semibold tracking-[-0.03em]">{title}</AlertDialogTitle>
           {description && (
-            <AlertDialogDescription className="max-w-md leading-6">{description}</AlertDialogDescription>
+            <AlertDialogDescription className="max-w-md leading-6 text-pretty">{description}</AlertDialogDescription>
           )}
         </AlertDialogHeader>
 
@@ -70,7 +73,7 @@ export function ConfirmDialog({
           </AlertDialogCancel>
           <Button
             type="button"
-            variant="destructive"
+            variant={tone}
             className="cursor-pointer rounded-2xl"
             onClick={() => {
               void handleConfirm();

@@ -136,7 +136,7 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar cliente"
-              description="Esta accion eliminara el cliente de forma permanente."
+              description="Esta acción eliminará el cliente de forma permanente."
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {

@@ -252,7 +252,7 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar cuenta por cobrar"
-              description="Esta accion eliminara el registro de forma permanente."
+              description="Esta acción eliminará el registro de forma permanente."
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {
@@ -558,7 +558,7 @@ export default function ReceivablesPage() {
         }
         canVoid={can(user?.type, PERMISSIONS.dataDelete)}
         voidTitle="Anular cobro"
-        voidDescription="Se eliminara el movimiento del cobro, se restaurara el balance de la cuenta y el monto volvera a quedar pendiente."
+        voidDescription="Se eliminará el movimiento del cobro, la cuenta volverá al saldo que tenía y el monto quedará pendiente otra vez."
         voidSuccessLabel="Cobro anulado"
         onVoid={voidReceivablePayment}
         invalidateKeys={["receivables", "incomes", "bankAccounts", "bankTransactions"]}

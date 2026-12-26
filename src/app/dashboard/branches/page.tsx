@@ -158,7 +158,7 @@ function BranchActionsCell({
           {canDelete && (
             <ConfirmDialog
               title="Eliminar sucursal"
-              description="Esta accion eliminara la sucursal de forma permanente."
+              description="Esta acción eliminará la sucursal de forma permanente."
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {

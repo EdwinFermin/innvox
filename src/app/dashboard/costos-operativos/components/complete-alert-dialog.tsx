@@ -196,14 +196,14 @@ export function CompleteAlertDialog({ alert, open, onOpenChange }: Props) {
       onOpenChange={onOpenChange}
       title="Completar pago"
       description="Genera el gasto automáticamente al completar esta alerta de costo operativo."
-      contentClassName="dashboard-dialog-content max-h-[90vh] gap-0 overflow-y-auto sm:max-w-xl"
+      contentClassName="sm:max-w-xl"
       onSubmit={onSubmit}
       isSubmitting={isPending}
       canSubmit={isValid}
       submitLabel="Completar y generar gasto"
       footer={
-        <div className="border-t border-border/60 bg-muted/15 px-6 py-4 sm:px-7">
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" className="rounded-2xl" onClick={() => onOpenChange(false)} disabled={isBusy}>
               Cancelar
             </Button>
@@ -240,7 +240,7 @@ export function CompleteAlertDialog({ alert, open, onOpenChange }: Props) {
                   step="0.01"
                   min="0"
                   placeholder="0.00"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("actualAmount")}
                   disabled={isBusy || !canEditAmount}
                 />
@@ -259,7 +259,7 @@ export function CompleteAlertDialog({ alert, open, onOpenChange }: Props) {
                   onValueChange={(val) => setValue("bankAccountId", val, { shouldValidate: true })}
                   disabled={isBusy}
                 >
-                  <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     {selectedAccount ? (
                       <BankAccountOptionContent account={selectedAccount} />
                     ) : (

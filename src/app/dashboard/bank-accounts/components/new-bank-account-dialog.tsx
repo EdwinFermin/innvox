@@ -118,7 +118,7 @@ export function NewBankAccountDialog() {
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: NewBankAccountValues) => {
       if (!user?.id) {
-        throw new Error("No se encontro el usuario autenticado.");
+        throw new Error("No se encontró el usuario autenticado.");
       }
 
       const branchIds =
@@ -153,7 +153,7 @@ export function NewBankAccountDialog() {
       setPreviewUrl(null);
     },
     onError: (error: Error) => {
-      toast.error(error?.message || "Ocurrio un error inesperado.");
+      toast.error(error?.message || "Ocurrió un error inesperado.");
     },
   });
 
@@ -165,7 +165,7 @@ export function NewBankAccountDialog() {
       onOpenChange={setOpen}
       title="Nueva cuenta"
       description="Configura una cuenta bancaria o caja, define cobertura por sucursal y deja lista su disponibilidad operativa."
-      contentClassName="max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto"
+      contentClassName="sm:max-w-2xl"
       trigger={
         <Button
           variant="default"
@@ -201,7 +201,7 @@ export function NewBankAccountDialog() {
                   }}
                   disabled={isPending}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     <SelectValue placeholder="Selecciona el tipo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -223,7 +223,7 @@ export function NewBankAccountDialog() {
                   }
                   disabled={isPending}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     <SelectValue placeholder="Selecciona la moneda" />
                   </SelectTrigger>
                   <SelectContent>
@@ -244,7 +244,7 @@ export function NewBankAccountDialog() {
                       ? "Ej. Caja principal…"
                       : "Ej. Cuenta operativa…"
                   }
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("accountName")}
                   disabled={isPending}
                 />
@@ -260,7 +260,7 @@ export function NewBankAccountDialog() {
                   step="0.01"
                   min="0"
                   placeholder="0.00"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("initialBalance")}
                   disabled={isPending}
                 />
@@ -274,7 +274,7 @@ export function NewBankAccountDialog() {
                   <label className="dashboard-field-label">Banco</label>
                   <Input
                     placeholder="Ej. Banco Popular…"
-                    className="h-11 rounded-2xl border-border/70 bg-background"
+                    className="h-11 w-full rounded-2xl border-input bg-background"
                     {...register("bankName")}
                     disabled={isPending}
                   />
@@ -286,10 +286,10 @@ export function NewBankAccountDialog() {
 
               {accountType === "bank" && (
                 <div className="dashboard-field">
-                  <label className="dashboard-field-label">Numero de cuenta</label>
+                  <label className="dashboard-field-label">Número de cuenta</label>
                   <Input
                     placeholder="Ej. 123456789…"
-                    className="h-11 rounded-2xl border-border/70 bg-background font-mono"
+                    className="h-11 w-full rounded-2xl border-input bg-background font-mono"
                     {...register("accountNumber")}
                     disabled={isPending}
                   />
@@ -340,7 +340,7 @@ export function NewBankAccountDialog() {
                     }
                     disabled={isPending}
                   >
-                    <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona una sucursal" />
                     </SelectTrigger>
                     <SelectContent>

@@ -115,7 +115,7 @@ export function BranchSyncSettingsDialog({
       onOpenChange={onOpenChange}
       title="Configuración de sincronización"
       description={`Define la cuenta de caja por defecto y la clave de Envios RD para ${branch.name}.`}
-      contentClassName="max-h-[90vh] max-w-lg overflow-y-auto"
+      contentClassName="sm:max-w-lg"
       onSubmit={onSubmit}
       isSubmitting={isPending}
       canSubmit={isDirty}
@@ -131,7 +131,7 @@ export function BranchSyncSettingsDialog({
                   }
                   disabled={isPending}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     <SelectValue placeholder="Selecciona una cuenta" />
                   </SelectTrigger>
                   <SelectContent>
@@ -159,7 +159,7 @@ export function BranchSyncSettingsDialog({
                   }
                   disabled={isPending}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     <SelectValue placeholder="Selecciona la sucursal en Envios RD" />
                   </SelectTrigger>
                   <SelectContent>

@@ -346,7 +346,7 @@ const getColumns = (
             {canDelete ? (
               <ConfirmDialog
                 title="Eliminar cuenta"
-                description="Esta accion eliminara la cuenta y sus datos relacionados de forma permanente."
+                description={`Se eliminará la cuenta ${row.original.account_name} de forma permanente. Solo es posible si no tiene movimientos.`}
                 confirmLabel="Eliminar"
                 onConfirm={async () => {
                   try {
@@ -881,7 +881,7 @@ export default function BankAccountsPage() {
                           {canDelete ? (
                             <ConfirmDialog
                               title="Eliminar cuenta"
-                              description="Esta accion eliminara la cuenta y sus datos relacionados de forma permanente."
+                              description={`Se eliminará la cuenta ${row.original.account_name} de forma permanente. Solo es posible si no tiene movimientos.`}
                               confirmLabel="Eliminar"
                               onConfirm={async () => {
                                 try {

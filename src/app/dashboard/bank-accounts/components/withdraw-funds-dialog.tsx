@@ -1,5 +1,6 @@
 "use client";
 
+import { BalanceImpact } from "@/components/dashboard/balance-impact";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ import { getTodayDateKey } from "@/utils/dates";
 const schema = z
   .object({
     amount: z.coerce.number().positive("El monto debe ser mayor a 0"),
-    description: z.string().min(1, "La descripcion es obligatoria"),
+    description: z.string().min(1, "La descripción es obligatoria"),
     createReceivable: z.boolean(),
     clientId: z.string(),
     dueDate: z.string(),
@@ -129,7 +130,7 @@ export function WithdrawFundsDialog({
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: Values) => {
-      if (!user?.id) throw new Error("No se encontro el usuario autenticado.");
+      if (!user?.id) throw new Error("No se encontró el usuario autenticado.");
 
       if (values.amount > account.current_balance) {
         throw new Error("Fondos insuficientes en la cuenta.");
@@ -157,21 +158,16 @@ export function WithdrawFundsDialog({
       onOpenChange(false);
     },
     onError: (error: Error) =>
-      toast.error(error.message || "Ocurrio un error inesperado."),
+      toast.error(error.message || "Ocurrió un error inesperado."),
   });
-
-  const formatBalance = new Intl.NumberFormat("es-DO", {
-    style: "currency",
-    currency: account.currency,
-  }).format(account.current_balance);
 
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Retiro de dinero"
-      description={`Cuenta: ${account.account_name} · Balance actual: ${formatBalance}`}
-      contentClassName="max-w-lg w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto"
+      description={`Sale de ${account.account_name}. Se registra como gasto o como cuenta por cobrar.`}
+      contentClassName="sm:max-w-lg"
       onSubmit={handleSubmit((values) => mutate(values as Values))}
       isSubmitting={isPending}
       canSubmit={isValid}
@@ -191,7 +187,7 @@ export function WithdrawFundsDialog({
       }
     >
           <div className="space-y-2">
-            <label className="text-sm font-medium">Monto a retirar</label>
+            <label className="dashboard-field-label">Monto a retirar</label>
             <Input
               type="number"
               step="0.01"
@@ -199,19 +195,24 @@ export function WithdrawFundsDialog({
               disabled={isPending}
             />
             {errors.amount ? (
-              <p className="text-xs text-red-500">{errors.amount.message}</p>
+              <p className="dashboard-field-error">{errors.amount.message}</p>
             ) : null}
           </div>
 
+          <BalanceImpact
+            account={account}
+            lines={[{ label: "Este retiro", amount: -(Number(watch("amount")) || 0) }]}
+          />
+
           <div className="space-y-2">
-            <label className="text-sm font-medium">Descripcion</label>
+            <label className="dashboard-field-label">Descripción</label>
             <Textarea
               rows={3}
               {...register("description")}
               disabled={isPending}
             />
             {errors.description ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.description.message}
               </p>
             ) : null}
@@ -240,7 +241,7 @@ export function WithdrawFundsDialog({
             {createReceivable ? (
               <div className="space-y-4 pt-1">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Cliente</label>
+                  <label className="dashboard-field-label">Cliente</label>
                   <Controller
                     control={control}
                     name="clientId"
@@ -253,21 +254,21 @@ export function WithdrawFundsDialog({
                     )}
                   />
                   {errors.clientId ? (
-                    <p className="text-xs text-red-500">
+                    <p className="dashboard-field-error">
                       {errors.clientId.message}
                     </p>
                   ) : null}
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Vencimiento</label>
+                  <label className="dashboard-field-label">Vencimiento</label>
                   <Input
                     type="date"
                     {...register("dueDate")}
                     disabled={isPending}
                   />
                   {errors.dueDate ? (
-                    <p className="text-xs text-red-500">
+                    <p className="dashboard-field-error">
                       {errors.dueDate.message}
                     </p>
                   ) : null}
@@ -279,7 +280,7 @@ export function WithdrawFundsDialog({
                   Sin cuenta por cobrar, el retiro se registra como gasto.
                 </p>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Sucursal</label>
+                  <label className="dashboard-field-label">Sucursal</label>
                   <Controller
                     control={control}
                     name="expenseBranchId"
@@ -303,14 +304,14 @@ export function WithdrawFundsDialog({
                     )}
                   />
                   {errors.expenseBranchId ? (
-                    <p className="text-xs text-red-500">
+                    <p className="dashboard-field-error">
                       {errors.expenseBranchId.message}
                     </p>
                   ) : null}
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Tipo de gasto</label>
+                  <label className="dashboard-field-label">Tipo de gasto</label>
                   <Controller
                     control={control}
                     name="expenseTypeId"
@@ -334,7 +335,7 @@ export function WithdrawFundsDialog({
                     )}
                   />
                   {errors.expenseTypeId ? (
-                    <p className="text-xs text-red-500">
+                    <p className="dashboard-field-error">
                       {errors.expenseTypeId.message}
                     </p>
                   ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { BalanceImpact } from "@/components/dashboard/balance-impact";
 import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -152,7 +153,6 @@ export function NewExpenseDialog({
   const computedTax = includeTransferTax
     ? Math.round(currentAmount * (transferTaxPercentage / 100) * 100) / 100
     : 0;
-  const totalDeduction = currentAmount + computedLBTR + computedTax;
 
   React.useEffect(() => {
     if (!receiptFile) {
@@ -367,7 +367,7 @@ export function NewExpenseDialog({
           ? "Actualiza la cuenta financiera asociada a este gasto sin modificar el resto de la operación."
           : "Registra una salida de dinero con su sucursal, categoría, fecha y cuenta financiera asociada."
       }
-      contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
+      contentClassName="sm:max-w-xl lg:max-w-2xl"
       trigger={
         trigger !== undefined ? trigger : (
           <Button variant="default" className="w-full rounded-2xl sm:w-auto" onClick={() => reset()}>
@@ -435,7 +435,7 @@ export function NewExpenseDialog({
                     onValueChange={(val) => setValue("branchId", val, { shouldValidate: true })}
                     disabled={isPending || isEditMode}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona una sucursal" />
                     </SelectTrigger>
                     <SelectContent>
@@ -456,7 +456,7 @@ export function NewExpenseDialog({
                     onValueChange={(val) => setValue("expenseTypeId", val, { shouldValidate: true })}
                     disabled={isPending || isEditMode}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona un tipo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -478,7 +478,7 @@ export function NewExpenseDialog({
                     value={getDateInputValue(watch("date"))}
                     disabled={isPending || isEditMode}
                     max={getTodayDateKey()}
-                    className="h-11 w-full rounded-2xl border border-input bg-background px-3"
+                    className="h-11 w-full rounded-2xl border-input bg-background border px-3 text-sm dark:bg-input/30 dark:[color-scheme:dark]"
                   />
                   {errors.date && <p className="dashboard-field-error">{errors.date.message}</p>}
                 </div>
@@ -490,7 +490,7 @@ export function NewExpenseDialog({
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    className="h-11 rounded-2xl border-border/70 bg-background"
+                    className="h-11 w-full rounded-2xl border-input bg-background"
                     {...register("amount")}
                     disabled={isPending || isEditMode}
                   />
@@ -506,7 +506,7 @@ export function NewExpenseDialog({
                     onValueChange={(val) => setValue("bankAccountId", val, { shouldValidate: true })}
                     disabled={isPending || !selectedBranchId}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       {selectedAccount ? (
                         <BankAccountOptionContent account={selectedAccount} />
                       ) : (
@@ -527,8 +527,8 @@ export function NewExpenseDialog({
                 </div>
 
                 {!isEditMode && (lbtrFeeAmount > 0 || transferTaxPercentage > 0) ? (
-                  <div className="space-y-3 rounded-xl border p-3">
-                    <p className="text-sm font-medium">Comisiones</p>
+                  <div className="space-y-3">
+                    <p className="dashboard-field-label">Comisiones</p>
 
                     {lbtrFeeAmount > 0 ? (
                       <div className="flex items-center gap-2">
@@ -539,7 +539,7 @@ export function NewExpenseDialog({
                           disabled={isPending}
                         />
                         <label htmlFor="expIncludeLBTR" className="text-sm cursor-pointer">
-                          Incluir comision LBTR ({formatCurrency(lbtrFeeAmount)})
+                          Incluir comisión LBTR ({formatCurrency(lbtrFeeAmount)})
                         </label>
                       </div>
                     ) : null}
@@ -558,41 +558,21 @@ export function NewExpenseDialog({
                       </div>
                     ) : null}
 
-                    {(computedLBTR > 0 || computedTax > 0) && currentAmount > 0 ? (
-                      <div className="space-y-1 border-t pt-2 text-sm text-muted-foreground">
-                        <div className="flex justify-between">
-                          <span>Monto del gasto</span>
-                          <span>{formatCurrency(currentAmount)}</span>
-                        </div>
-                        {computedLBTR > 0 ? (
-                          <div className="flex justify-between">
-                            <span>Comision LBTR</span>
-                            <span>+{formatCurrency(computedLBTR)}</span>
-                          </div>
-                        ) : null}
-                        {computedTax > 0 ? (
-                          <div className="flex justify-between">
-                            <span>Impuesto ({transferTaxPercentage}%)</span>
-                            <span>+{formatCurrency(computedTax)}</span>
-                          </div>
-                        ) : null}
-                        <div className="flex justify-between font-medium text-foreground border-t pt-1">
-                          <span>Total a debitar</span>
-                          <span>{formatCurrency(totalDeduction)}</span>
-                        </div>
-                      </div>
-                    ) : null}
                   </div>
                 ) : null}
 
-                <div className="dashboard-field mt-auto">
-                  <label className="dashboard-field-label">Estado del formulario</label>
-                  <p className="dashboard-field-hint dashboard-info-surface leading-6">
-                    {selectedBranchId
-                      ? "La lista de cuentas se filtra automaticamente según la sucursal seleccionada."
-                      : "Selecciona una sucursal para habilitar las cuentas financieras disponibles."}
-                  </p>
-                </div>
+                {!selectedBranchId ? (
+                  <p className="dashboard-field-hint">Selecciona una sucursal para ver sus cuentas.</p>
+                ) : !isEditMode ? (
+                  <BalanceImpact
+                    account={selectedAccount}
+                    lines={[
+                      { label: "Este gasto", amount: -currentAmount },
+                      { label: "Comisión LBTR", amount: -computedLBTR },
+                      { label: `Impuesto (${transferTaxPercentage}%)`, amount: -computedTax },
+                    ]}
+                  />
+                ) : null}
               </div>
             </div>
 
@@ -602,7 +582,7 @@ export function NewExpenseDialog({
                 <Textarea
                   rows={4}
                   placeholder="Detalle del gasto…"
-                  className="rounded-2xl border-border/70 bg-background"
+                  className="rounded-2xl border-input bg-background"
                   {...register("description")}
                   disabled={isPending}
                 />

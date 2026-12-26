@@ -55,7 +55,7 @@ export function NewClientDialog() {
       onOpenChange={setOpen}
       title="Nuevo cliente"
       description="Crea un registro comercial con su nombre y referencia interna para facturación."
-      contentClassName="max-h-[90vh] max-w-lg overflow-y-auto"
+      contentClassName="sm:max-w-lg"
       trigger={
         <Button variant="default" className="w-full rounded-2xl sm:w-auto">
           <PlusCircle className="mr-1" />
@@ -75,7 +75,7 @@ export function NewClientDialog() {
                 <Input
                   id="name"
                   placeholder="Nombre del cliente…"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("name")}
                 />
                 {errors.name && <p className="dashboard-field-error">{errors.name.message}</p>}
@@ -88,7 +88,7 @@ export function NewClientDialog() {
                 <Input
                   id="po_box"
                   placeholder="Ej. EV-123450…"
-                  className="h-11 rounded-2xl border-border/70 bg-background font-mono"
+                  className="h-11 w-full rounded-2xl border-input bg-background font-mono"
                   {...register("po_box")}
                 />
                 {errors.po_box && (
