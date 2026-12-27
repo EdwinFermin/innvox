@@ -94,7 +94,7 @@ export const masterNav: MasterNavItem[] = [
     url: "/dashboard/bank-accounts",
     icon: Landmark,
     isActive: true,
-    roles: ["admin", "accountant"],
+    roles: ["admin", "accountant", "user"],
   },
   {
     title: "Costos operativos",

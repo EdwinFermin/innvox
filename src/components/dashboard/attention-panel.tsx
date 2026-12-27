@@ -4,13 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 
-import { CompleteAlertDialog } from "@/app/dashboard/costos-operativos/components/complete-alert-dialog";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranches } from "@/hooks/use-branches";
 import { useCuadreSyncs } from "@/hooks/use-cuadre-syncs";
-import { useOperatingCostAlerts } from "@/hooks/use-operating-cost-alerts";
 import { usePayables } from "@/hooks/use-payables";
 import { useReceivables } from "@/hooks/use-receivables";
 import { can } from "@/lib/auth/can";
@@ -19,7 +17,6 @@ import { mapError } from "@/lib/error-messages";
 import { formatMoney, type CurrencyCode } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
-import type { OperatingCostAlert } from "@/types/operating-cost.types";
 import { extractDateOnlyKey, getTodayDateKey } from "@/utils/dates";
 
 const COLLAPSED_COUNT = 6;
@@ -34,7 +31,6 @@ type AttentionItem = {
   currency: CurrencyCode;
   href?: string;
   actionLabel?: string;
-  alert?: OperatingCostAlert;
 };
 
 const toUtc = (key: string) => Date.parse(`${key}T00:00:00Z`);
@@ -59,23 +55,19 @@ export function AttentionPanel() {
   const isAdmin = can(user?.type, PERMISSIONS.settingsManage);
   const allowedBranchIds = user?.type === "USER" ? user.branch_ids : undefined;
 
-  const alertsQuery = useOperatingCostAlerts(userId, { branchIds: allowedBranchIds });
   const receivablesQuery = useReceivables(userId);
   const payablesQuery = usePayables(userId);
   const branchesQuery = useBranches(userId, allowedBranchIds);
   // Only admins can sync cuadres; an empty id keeps the query disabled.
   const syncsQuery = useCuadreSyncs(isAdmin ? userId : "");
-  const queries = [alertsQuery, receivablesQuery, payablesQuery, branchesQuery, syncsQuery];
+  const queries = [receivablesQuery, payablesQuery, branchesQuery, syncsQuery];
 
-  const alerts = alertsQuery.data;
   const receivables = receivablesQuery.data;
   const payables = payablesQuery.data;
   const branches = branchesQuery.data;
   const syncs = syncsQuery.data;
 
   const [expanded, setExpanded] = React.useState(false);
-  const [completingAlert, setCompletingAlert] = React.useState<OperatingCostAlert | null>(null);
-  const [completeDialogOpen, setCompleteDialogOpen] = React.useState(false);
 
   const today = getTodayDateKey();
 
@@ -83,20 +75,6 @@ export function AttentionPanel() {
     const result: AttentionItem[] = [];
     const isVisible = (branchId: string | null) =>
       !allowedBranchIds?.length || !branchId || allowedBranchIds.includes(branchId);
-
-    alerts.forEach((alert) => {
-      const days = getDaysUntil(alert.due_date, today);
-      if (alert.status !== "pending" || days === null) return;
-      result.push({
-        id: `alert-${alert.id}`,
-        kind: "Costo operativo",
-        name: alert.operating_cost_name || "Costo operativo",
-        days,
-        amount: Number(alert.default_amount || 0),
-        currency: alert.currency ?? "DOP",
-        alert,
-      });
-    });
 
     receivables.forEach((receivable) => {
       const days = getDaysUntil(receivable.due_date, today);
@@ -132,7 +110,7 @@ export function AttentionPanel() {
     });
 
     return result.sort((a, b) => a.days - b.days || b.amount - a.amount);
-  }, [alerts, allowedBranchIds, payables, receivables, today]);
+  }, [allowedBranchIds, payables, receivables, today]);
 
   const unsyncedBranches = React.useMemo(() => {
     if (!isAdmin) return [];
@@ -222,18 +200,6 @@ export function AttentionPanel() {
                 <Button asChild variant="outline" size="sm" className="sm:w-28">
                   <Link href={item.href}>{item.actionLabel}</Link>
                 </Button>
-              ) : isAdmin && item.alert ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="sm:w-28"
-                  onClick={() => {
-                    setCompletingAlert(item.alert ?? null);
-                    setCompleteDialogOpen(true);
-                  }}
-                >
-                  Completar
-                </Button>
               ) : null}
             </li>
           ))}
@@ -253,16 +219,6 @@ export function AttentionPanel() {
         </div>
       ) : null}
 
-      {isAdmin ? (
-        <CompleteAlertDialog
-          alert={completingAlert}
-          open={completeDialogOpen}
-          onOpenChange={(open) => {
-            setCompleteDialogOpen(open);
-            if (!open) setCompletingAlert(null);
-          }}
-        />
-      ) : null}
     </section>
   );
 }

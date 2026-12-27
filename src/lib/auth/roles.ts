@@ -8,17 +8,22 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     PERMISSIONS.branchesManage,
     PERMISSIONS.settingsManage,
     PERMISSIONS.treasuryView,
+    PERMISSIONS.cashboxView,
+    PERMISSIONS.cashboxTransfer,
     PERMISSIONS.dataDelete,
     PERMISSIONS.clientsCreate,
     PERMISSIONS.loyaltyAccess,
   ],
   USER: [
+    PERMISSIONS.cashboxView,
+    PERMISSIONS.cashboxTransfer,
     PERMISSIONS.clientsCreate,
     PERMISSIONS.loyaltyAccess,
   ],
   ACCOUNTANT: [
     PERMISSIONS.dataDelete,
     PERMISSIONS.treasuryView,
+    PERMISSIONS.cashboxView,
   ],
 };
 

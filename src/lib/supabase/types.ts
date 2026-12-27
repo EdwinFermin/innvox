@@ -434,6 +434,7 @@ export interface Database {
           bank_transaction_id: string | null;
           created_at: string;
           created_by: string | null;
+          operating_cost_id: string | null;
         };
         Insert: {
           id?: string;
@@ -448,6 +449,7 @@ export interface Database {
           bank_transaction_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          operating_cost_id?: string | null;
         };
         Update: {
           id?: string;
@@ -462,6 +464,7 @@ export interface Database {
           bank_transaction_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          operating_cost_id?: string | null;
         };
         Relationships: [];
       };
@@ -826,54 +829,6 @@ export interface Database {
           serial_number?: string;
           created_at?: string;
           updated_at?: string;
-        };
-        Relationships: [];
-      };
-      operating_cost_alerts: {
-        Row: {
-          id: string;
-          friendly_id: string;
-          operating_cost_id: string;
-          branch_id: string;
-          due_date: string;
-          status: "pending" | "completed";
-          default_amount: number;
-          actual_amount: number | null;
-          bank_account_id: string | null;
-          linked_expense_id: string | null;
-          completed_at: string | null;
-          completed_by: string | null;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          friendly_id?: string;
-          operating_cost_id: string;
-          branch_id: string;
-          due_date: string;
-          status?: "pending" | "completed";
-          default_amount: number;
-          actual_amount?: number | null;
-          bank_account_id?: string | null;
-          linked_expense_id?: string | null;
-          completed_at?: string | null;
-          completed_by?: string | null;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          friendly_id?: string;
-          operating_cost_id?: string;
-          branch_id?: string;
-          due_date?: string;
-          status?: "pending" | "completed";
-          default_amount?: number;
-          actual_amount?: number | null;
-          bank_account_id?: string | null;
-          linked_expense_id?: string | null;
-          completed_at?: string | null;
-          completed_by?: string | null;
-          created_at?: string;
         };
         Relationships: [];
       };
@@ -1343,19 +1298,16 @@ export interface Database {
         };
         Returns: undefined;
       };
-      generate_operating_cost_alerts: {
-        Args: Record<string, never>;
-        Returns: number;
-      };
-      complete_operating_cost_alert: {
+      create_operating_cost_expense: {
         Args: {
-          p_alert_id: string;
-          p_actual_amount: number;
-          p_bank_account_id?: string | null;
-          p_completed_by?: string | null;
+          p_operating_cost_id: string;
+          p_amount: number;
+          p_date: string;
+          p_bank_account_id: string;
+          p_description?: string | null;
+          p_created_by?: string | null;
           p_lbtr_fee?: number;
           p_transfer_tax?: number;
-          p_skip_expense?: boolean;
         };
         Returns: string;
       };

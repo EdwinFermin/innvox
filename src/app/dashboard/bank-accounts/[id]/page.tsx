@@ -366,7 +366,9 @@ export default function BankAccountDetailPage() {
   const { data: branches } = useBranches(user?.id || "", allowedBranchIds);
   const { data: users } = useUsers();
   const canManageSettings = can(user?.type, PERMISSIONS.settingsManage);
-  const canView = can(user?.type, PERMISSIONS.treasuryView);
+  const canView = can(user?.type, PERMISSIONS.cashboxView);
+  const canTransferFromCash =
+    !canManageSettings && can(user?.type, PERMISSIONS.cashboxTransfer);
 
   // Fetch account details
   const { data: account, isLoading: isLoadingAccount } = useQuery({
@@ -665,6 +667,10 @@ export default function BankAccountDetailPage() {
           Retirar
         </Button>
           </>
+        ) : canTransferFromCash && account.account_type === "petty_cash" ? (
+          <Button className="rounded-2xl" onClick={() => handleOpenTransfer()}>
+            Transferir
+          </Button>
         ) : null}
         <Button variant="outline" className="rounded-2xl" onClick={() => setPrintDialogOpen(true)}>
           <Printer className="mr-2 h-4 w-4" />

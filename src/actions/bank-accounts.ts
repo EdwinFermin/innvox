@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { getBranchScope } from "@/lib/auth/branch-scope";
+import { can } from "@/lib/auth/can";
 import { requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
@@ -226,11 +228,43 @@ export async function toggleBankAccountActive(id: string, isActive: boolean) {
 }
 
 export async function transferFunds(data: TransferFundsData) {
-  const session = await requirePermission(PERMISSIONS.settingsManage);
+  const session = await requirePermission(PERMISSIONS.cashboxTransfer);
   const validated = transferFundsSchema.parse(data);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
+
+  // Without settings.manage the transfer leaves a petty cash of the user's
+  // branches, goes to an account of those branches and carries no fees.
+  if (!can(session.user.role, PERMISSIONS.settingsManage)) {
+    const scope = (await getBranchScope(session, supabase)) ?? [];
+    const ids = [validated.sourceAccountId, validated.destAccountId];
+    const [accounts, links] = await Promise.all([
+      supabase.from("bank_accounts").select("id, account_type, is_active").in("id", ids),
+      supabase.from("bank_account_branches").select("bank_account_id, branch_id").in("bank_account_id", ids),
+    ]);
+    const lookupError = accounts.error ?? links.error;
+    if (lookupError) {
+      throw new Error(`Error al validar las cuentas: ${lookupError.message}`);
+    }
+
+    const inScope = (id: string) => {
+      const account = accounts.data?.find((item) => item.id === id);
+      const reachable = links.data?.some(
+        (row) => row.bank_account_id === id && scope.includes(row.branch_id),
+      );
+      return account?.is_active && reachable ? account : null;
+    };
+    if (inScope(validated.sourceAccountId)?.account_type !== "petty_cash") {
+      throw new Error("Solo puedes transferir desde la caja de tu sucursal.");
+    }
+    if (!inScope(validated.destAccountId)) {
+      throw new Error("La cuenta destino no pertenece a tu sucursal.");
+    }
+    if ((validated.lbtrFee ?? 0) > 0 || (validated.transferTax ?? 0) > 0) {
+      throw new Error("Las transferencias desde caja no llevan comisiones.");
+    }
+  }
 
   const { error } = await supabase.rpc("transfer_funds", {
     p_source_account_id: validated.sourceAccountId,
