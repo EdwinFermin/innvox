@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   Users,
   CircleUser,
-  Settings2,
   LayoutDashboard,
   BarChart,
   HandCoins,
@@ -123,22 +122,15 @@ export const masterNav: MasterNavItem[] = [
     ],
   },
   {
-    title: "Parámetros",
-    icon: Settings2,
-    roles: ["admin", "accountant"],
-    items: [
-      { title: "Tipos de ingresos", url: "/dashboard/parameters/income-types", roles: ["admin", "accountant"] },
-      { title: "Tipos de gastos", url: "/dashboard/parameters/expense-types", roles: ["admin", "accountant"] },
-    ],
-  },
-  {
     title: "Configuración",
     icon: Settings,
-    roles: ["admin"],
+    roles: ["admin", "accountant"],
     items: [
       { title: "General", url: "/dashboard/settings", roles: ["admin"] },
       { title: "Usuarios", url: "/dashboard/users", roles: ["admin"] },
       { title: "Sucursales", url: "/dashboard/branches", roles: ["admin"] },
+      { title: "Tipos de ingresos", url: "/dashboard/parameters/income-types", roles: ["admin", "accountant"] },
+      { title: "Tipos de gastos", url: "/dashboard/parameters/expense-types", roles: ["admin", "accountant"] },
     ],
   },
 ];
