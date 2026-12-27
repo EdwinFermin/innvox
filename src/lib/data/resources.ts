@@ -150,14 +150,67 @@ export const DATA_RESOURCES = {
     permission: PERMISSIONS.loyaltyAccess,
     load: table("token_events", { orderBy: ["created_at"], match: { client: "client_id" } }),
   },
+  // Each cost with what has been spent on it: the last expense and this month.
   "operating-costs": {
     permission: PERMISSIONS.treasuryView,
-    load: table("operating_costs", { orderBy: ["created_at"] }),
+    load: async (context) => {
+      const { rows, total } = await table("operating_costs", { orderBy: ["created_at"] })(context);
+      const { data, error } = await context.supabase
+        .from("expenses")
+        .select("operating_cost_id, amount, date")
+        .not("operating_cost_id", "is", null)
+        .order("date", { ascending: false });
+      if (error) throw error;
+
+      const monthKey = (value: string | Date) =>
+        new Intl.DateTimeFormat("en-CA", {
+          timeZone: "America/Santo_Domingo",
+          year: "numeric",
+          month: "2-digit",
+        }).format(new Date(value));
+      const currentMonth = monthKey(new Date());
+
+      const figures = new Map<unknown, { lastDate: string; lastAmount: number; monthTotal: number; monthCount: number }>();
+      for (const expense of data ?? []) {
+        const amount = Number(expense.amount) || 0;
+        const entry = figures.get(expense.operating_cost_id) ?? {
+          lastDate: expense.date as string,
+          lastAmount: amount,
+          monthTotal: 0,
+          monthCount: 0,
+        };
+        if (monthKey(expense.date as string) === currentMonth) {
+          entry.monthTotal += amount;
+          entry.monthCount += 1;
+        }
+        figures.set(expense.operating_cost_id, entry);
+      }
+
+      return {
+        rows: rows.map((row) => {
+          const entry = figures.get(row.id);
+          return {
+            ...row,
+            last_expense_date: entry?.lastDate ?? null,
+            last_expense_amount: entry?.lastAmount ?? null,
+            month_total: entry?.monthTotal ?? 0,
+            month_count: entry?.monthCount ?? 0,
+          };
+        }),
+        total,
+      };
+    },
   },
   "bank-accounts": { load: bankAccounts() },
+  // Without treasury.view only the petty cash of your own branches is served.
   "bank-account": {
-    permission: PERMISSIONS.treasuryView,
-    load: bankAccounts({ match: { id: "id" } }),
+    permission: PERMISSIONS.cashboxView,
+    load: async (context) => {
+      const { rows, total } = await bankAccounts({ match: { id: "id" } })(context);
+      if (can(context.role, PERMISSIONS.treasuryView)) return { rows, total };
+      const visible = rows.filter((row) => row.account_type === "petty_cash");
+      return { rows: visible, total: visible.length };
+    },
   },
 
   invoices: {
@@ -177,38 +230,14 @@ export const DATA_RESOURCES = {
     },
   },
 
-  "operating-cost-alerts": {
-    load: async (context) => {
-      const { rows, total } = await table("operating_cost_alerts", {
-        orderBy: ["due_date"],
-        ascending: true,
-        branchColumn: "branch_id",
-      })(context);
-      const costs = await lookupByIds(
-        context.supabase,
-        "operating_costs",
-        "id, name, expense_type_id, allows_custom_amount, currency",
-        rows.map((row) => row.operating_cost_id),
-      );
-      return {
-        rows: rows.map((row) => {
-          const cost = costs.get(row.operating_cost_id);
-          return {
-            ...row,
-            operating_cost_name: cost?.name ?? null,
-            expense_type_id: cost?.expense_type_id ?? null,
-            allows_custom_amount: cost?.allows_custom_amount ?? false,
-            currency: cost?.currency ?? "DOP",
-          };
-        }),
-        total,
-      };
-    },
-  },
-
   "bank-transactions": {
-    permission: PERMISSIONS.treasuryView,
+    permission: PERMISSIONS.cashboxView,
     load: async (context) => {
+      if (!can(context.role, PERMISSIONS.treasuryView)) {
+        const account = new URLSearchParams({ id: context.params.get("account") ?? "" });
+        const { rows: own } = await DATA_RESOURCES["bank-account"].load({ ...context, params: account });
+        if (own.length === 0) return { rows: [], total: 0 };
+      }
       const { rows, total } = await table("bank_transactions", {
         orderBy: ["date", "created_at"],
         match: { account: "bank_account_id" },

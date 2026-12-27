@@ -397,7 +397,9 @@ export default function BankAccountsPage() {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const canManageSettings = can(user?.type, PERMISSIONS.settingsManage);
-  const canView = can(user?.type, PERMISSIONS.treasuryView);
+  // Without treasury.view the user only sees the petty cash of their branches.
+  const cashOnly = !can(user?.type, PERMISSIONS.treasuryView);
+  const canView = can(user?.type, PERMISSIONS.cashboxView);
   const canDelete = can(user?.type, PERMISSIONS.dataDelete);
 
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -414,7 +416,8 @@ export default function BankAccountsPage() {
     refetch,
   } = useBankAccounts(user?.id || "", {
     allowedBranchIds: user?.type === "USER" ? user?.branch_ids : undefined,
-    activeOnly: false,
+    accountType: cashOnly ? "petty_cash" : undefined,
+    activeOnly: cashOnly,
   });
   const { data: branches } = useBranches(
     user?.id || "",
@@ -628,12 +631,20 @@ export default function BankAccountsPage() {
   return (
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
-        title="Cuentas financieras"
-        description="Revisa balances, cobertura y disponibilidad de cuentas."
+        title={cashOnly ? "Cajas" : "Cuentas financieras"}
+        description={
+          cashOnly
+            ? "El saldo y los movimientos de las cajas de tus sucursales."
+            : "Revisa balances, cobertura y disponibilidad de cuentas."
+        }
         stats={[
-          { label: "Cuentas", value: String(summary.total) },
-          { label: "Activas", value: String(summary.active), tone: "positive" },
-          { label: "Publicas", value: String(summary.public), tone: "warning" },
+          { label: cashOnly ? "Cajas" : "Cuentas", value: String(summary.total) },
+          ...(cashOnly
+            ? []
+            : [
+                { label: "Activas", value: String(summary.active), tone: "positive" as const },
+                { label: "Publicas", value: String(summary.public), tone: "warning" as const },
+              ]),
           {
             label: "Balance",
             value: formatCurrency(summary.balances.DOP, "DOP"),
@@ -642,12 +653,13 @@ export default function BankAccountsPage() {
         ]}
         actions={
           <>
-            <GenerateAccountsQrDialog branches={branches} />
+            {cashOnly ? null : <GenerateAccountsQrDialog branches={branches} />}
             {canManageSettings ? <NewBankAccountDialog /> : null}
           </>
         }
       />
 
+      {cashOnly ? null : (
       <Card className="overflow-hidden rounded-2xl border-border/70">
         <CardContent className="px-5 py-1">
           <div>
@@ -768,6 +780,7 @@ export default function BankAccountsPage() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       <Card className="overflow-hidden rounded-2xl border-border/70">
         <CardContent className="px-2 pt-0 pb-2">

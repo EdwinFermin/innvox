@@ -11,8 +11,8 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpDown, MoreHorizontal, RefreshCw } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowUpDown, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { es } from "date-fns/locale";
 
@@ -46,33 +46,24 @@ import {
 import { SpinnerLabel } from "@/components/ui/spinner-label";
 import { TablePageSize } from "@/components/ui/table-page-size";
 import { DashboardPageHeader } from "@/components/ui/dashboard-page-header";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthStore } from "@/store/auth";
 import { useBranches } from "@/hooks/use-branches";
 import { useExpenseTypes } from "@/hooks/use-expense-types";
 import { useOperatingCosts } from "@/hooks/use-operating-costs";
-import { useOperatingCostAlerts } from "@/hooks/use-operating-cost-alerts";
 import {
   deleteOperatingCost,
-  generateAlerts,
   toggleOperatingCostActive,
 } from "@/actions/operating-costs";
 import { can } from "@/lib/auth/can";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { formatDateOnly } from "@/utils/dates";
-import { OperatingCost, OperatingCostAlert } from "@/types/operating-cost.types";
+import { OperatingCost } from "@/types/operating-cost.types";
 import { NewOperatingCostDialog } from "./components/new-operating-cost-dialog";
-import { CompleteAlertDialog } from "./components/complete-alert-dialog";
+import { OperatingCostExpenseDialog } from "./components/operating-cost-expense-dialog";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-const currencyFormatter = new Intl.NumberFormat("es-DO", {
-  style: "currency",
-  currency: "DOP",
-  maximumFractionDigits: 2,
-});
 
 function formatAmount(amount: number, currency: string) {
   return new Intl.NumberFormat("es-DO", {
@@ -89,14 +80,6 @@ const frequencyLabel: Record<string, string> = {
   custom: "Personalizado",
 };
 
-function getDaysUntil(dateValue: string) {
-  const date = new Date(dateValue + "T00:00:00");
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  date.setHours(0, 0, 0, 0);
-  return Math.ceil((date.getTime() - now.getTime()) / 86400000);
-}
-
 // ---------------------------------------------------------------------------
 // Cost Columns
 // ---------------------------------------------------------------------------
@@ -108,6 +91,7 @@ const getCostColumns = (
   onToggleActive: (id: string, isActive: boolean) => void,
   onDelete: (id: string) => Promise<void>,
   onEdit: (cost: OperatingCost) => void,
+  onRecordExpense: (cost: OperatingCost) => void,
 ): ColumnDef<OperatingCost>[] => [
   {
     accessorKey: "friendly_id",
@@ -165,6 +149,39 @@ const getCostColumns = (
     ),
   },
   {
+    accessorKey: "last_expense_date",
+    header: "Último gasto",
+    cell: ({ row }) =>
+      row.original.last_expense_date ? (
+        <div>
+          <div>{formatDateOnly(row.original.last_expense_date, "d MMM yyyy", es)}</div>
+          <div className="text-xs text-muted-foreground">
+            {formatAmount(row.original.last_expense_amount ?? 0, row.original.currency)}
+          </div>
+        </div>
+      ) : (
+        <span className="text-muted-foreground">Sin gastos</span>
+      ),
+  },
+  {
+    accessorKey: "month_total",
+    header: () => <div className="text-right">Este mes</div>,
+    cell: ({ row }) => (
+      <div className="text-right">
+        {row.original.month_count > 0 ? (
+          <>
+            <div className="font-medium">{formatAmount(row.original.month_total, row.original.currency)}</div>
+            {row.original.month_count > 1 ? (
+              <div className="text-xs text-muted-foreground">{row.original.month_count} gastos</div>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-muted-foreground">Sin registrar</span>
+        )}
+      </div>
+    ),
+  },
+  {
     accessorKey: "is_active",
     header: "Estado",
     cell: ({ row }) => (
@@ -186,7 +203,16 @@ const getCostColumns = (
     cell: ({ row }) => {
       const cost = row.original;
       return (
-        <div className="text-right">
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-xl"
+            disabled={!cost.is_active}
+            onClick={() => onRecordExpense(cost)}
+          >
+            Registrar gasto
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 w-8 p-0">
@@ -206,7 +232,7 @@ const getCostColumns = (
               {canDelete ? (
                 <ConfirmDialog
                   title="Eliminar costo operativo"
-                  description={`Se eliminará "${cost.name}" junto con todas sus alertas pendientes.`}
+                  description={`Se eliminará "${cost.name}". Los gastos ya registrados se conservan, sin el enlace a este costo.`}
                   confirmLabel="Eliminar"
                   cancelLabel="Cancelar"
                   onConfirm={async () => await onDelete(cost.id)}
@@ -221,124 +247,6 @@ const getCostColumns = (
               ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      );
-    },
-  },
-];
-
-// ---------------------------------------------------------------------------
-// Alert Columns
-// ---------------------------------------------------------------------------
-
-const getAlertColumns = (
-  branchNameById: Record<string, string>,
-  isAdmin: boolean,
-  onComplete: (alert: OperatingCostAlert) => void,
-): ColumnDef<OperatingCostAlert>[] => [
-  {
-    accessorKey: "friendly_id",
-    header: "Codigo",
-    cell: ({ row }) => (
-      <div className="text-muted-foreground max-w-[140px] truncate font-mono text-xs">
-        {row.original.friendly_id}
-      </div>
-    ),
-  },
-  {
-    id: "operating_cost_name",
-    header: "Costo operativo",
-    cell: ({ row }) => (
-      <div className="font-medium">{row.original.operating_cost_name || "-"}</div>
-    ),
-  },
-  {
-    accessorKey: "branch_id",
-    header: "Sucursal",
-    cell: ({ row }) => (
-      <div className="truncate">{branchNameById[row.original.branch_id] || "-"}</div>
-    ),
-  },
-  {
-    accessorKey: "due_date",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        className="px-0 hover:bg-transparent"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      >
-        Vencimiento
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
-    cell: ({ row }) => {
-      const daysUntil = getDaysUntil(row.original.due_date);
-      const isOverdue = row.original.status === "pending" && daysUntil < 0;
-      const isDueSoon = row.original.status === "pending" && daysUntil >= 0 && daysUntil <= 3;
-      return (
-        <div>
-          <div>{formatDateOnly(row.original.due_date, "d 'de' MMMM yyyy", es) ?? "-"}</div>
-          {row.original.status === "pending" && (
-            <div className={`text-xs ${isOverdue ? "text-red-500 font-medium" : isDueSoon ? "text-amber-600" : "text-muted-foreground"}`}>
-              {isOverdue ? `Vencido hace ${Math.abs(daysUntil)} día${Math.abs(daysUntil) !== 1 ? "s" : ""}` : daysUntil === 0 ? "Vence hoy" : `En ${daysUntil} día${daysUntil !== 1 ? "s" : ""}`}
-            </div>
-          )}
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: "default_amount",
-    header: () => <div className="text-right">Monto esperado</div>,
-    cell: ({ row }) => (
-      <div className="text-right">{currencyFormatter.format(row.original.default_amount)}</div>
-    ),
-  },
-  {
-    accessorKey: "status",
-    header: "Estado",
-    cell: ({ row }) => (
-      <Badge
-        variant="outline"
-        className={
-          row.original.status === "completed"
-            ? "border-transparent bg-emerald-100 text-emerald-800"
-            : "border-transparent bg-amber-100 text-amber-800"
-        }
-      >
-        {row.original.status === "completed" ? "Completada" : "Pendiente"}
-      </Badge>
-    ),
-  },
-  {
-    id: "actual_amount",
-    header: () => <div className="text-right">Monto real</div>,
-    cell: ({ row }) => (
-      <div className="text-right">
-        {row.original.actual_amount != null ? currencyFormatter.format(row.original.actual_amount) : "-"}
-      </div>
-    ),
-  },
-  {
-    id: "actions",
-    header: () => <div className="text-right">Acciones</div>,
-    cell: ({ row }) => {
-      if (row.original.status === "completed") {
-        return <div className="text-right text-muted-foreground text-xs">-</div>;
-      }
-      if (!isAdmin) {
-        return <div className="text-right text-muted-foreground text-xs">-</div>;
-      }
-      return (
-        <div className="text-right">
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-xl"
-            onClick={() => onComplete(row.original)}
-          >
-            Completar
-          </Button>
         </div>
       );
     },
@@ -362,7 +270,6 @@ export default function OperatingCostsPage() {
   const { data: branches } = useBranches(userId, allowedBranchIds);
   const { data: expenseTypes } = useExpenseTypes(userId);
   const { data: operatingCosts, isLoading: costsLoading } = useOperatingCosts(userId);
-  const { data: alerts, isLoading: alertsLoading } = useOperatingCostAlerts(userId);
 
   // Filters
   const [branchFilter, setBranchFilter] = React.useState("ALL");
@@ -373,9 +280,8 @@ export default function OperatingCostsPage() {
   const [editingCost, setEditingCost] = React.useState<OperatingCost | null>(null);
   const [editDialogOpen, setEditDialogOpen] = React.useState(false);
 
-  // Complete alert state
-  const [completingAlert, setCompletingAlert] = React.useState<OperatingCostAlert | null>(null);
-  const [completeDialogOpen, setCompleteDialogOpen] = React.useState(false);
+  // Expense being recorded from a cost
+  const [expenseCost, setExpenseCost] = React.useState<OperatingCost | null>(null);
 
   // Memos
   const branchNameById = React.useMemo(
@@ -414,16 +320,6 @@ export default function OperatingCostsPage() {
     });
   }, [operatingCosts, branchFilter, statusFilter, searchTerm]);
 
-  // Filtered alerts
-  const filteredAlerts = React.useMemo(() => {
-    return alerts.filter((alert) => {
-      if (branchFilter !== "ALL" && alert.branch_id !== branchFilter) return false;
-      if (statusFilter === "active" && alert.status !== "pending") return false;
-      if (statusFilter === "inactive" && alert.status !== "completed") return false;
-      return true;
-    });
-  }, [alerts, branchFilter, statusFilter]);
-
   // Handlers
   const handleToggleActive = React.useCallback(
     async (id: string, isActive: boolean) => {
@@ -443,7 +339,6 @@ export default function OperatingCostsPage() {
       try {
         await deleteOperatingCost(id);
         await queryClient.invalidateQueries({ queryKey: ["operatingCosts"] });
-        await queryClient.invalidateQueries({ queryKey: ["operatingCostAlerts"] });
         toast.success("Costo operativo eliminado");
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Error al eliminar");
@@ -452,24 +347,6 @@ export default function OperatingCostsPage() {
     },
     [queryClient],
   );
-
-  const generateAlertsMutation = useMutation({
-    mutationFn: async () => {
-      await generateAlerts();
-    },
-    onSuccess: () => {
-      toast.success("Alertas generadas");
-      queryClient.invalidateQueries({ queryKey: ["operatingCostAlerts"] });
-    },
-    onError: (error: Error) => {
-      toast.error(error?.message || "Error al generar alertas");
-    },
-  });
-
-  const handleCompleteAlert = React.useCallback((alert: OperatingCostAlert) => {
-    setCompletingAlert(alert);
-    setCompleteDialogOpen(true);
-  }, []);
 
   // Cost columns
   const costColumns = React.useMemo(
@@ -484,17 +361,9 @@ export default function OperatingCostsPage() {
           setEditingCost(cost);
           setEditDialogOpen(true);
         },
+        setExpenseCost,
       ).filter((column) => isAdmin || column.id !== "actions"),
     [branchNameById, expenseTypeNameById, isAdmin, canDeleteItems, handleToggleActive, handleDelete],
-  );
-
-  // Alert columns
-  const alertColumns = React.useMemo(
-    () =>
-      getAlertColumns(branchNameById, isAdmin, handleCompleteAlert).filter(
-        (column) => isAdmin || column.id !== "actions",
-      ),
-    [branchNameById, isAdmin, handleCompleteAlert],
   );
 
   // Tables
@@ -510,25 +379,21 @@ export default function OperatingCostsPage() {
     state: { sorting: costSorting },
   });
 
-  const [alertSorting, setAlertSorting] = React.useState<SortingState>([
-    { id: "due_date", desc: false },
-  ]);
-  const alertTable = useReactTable({
-    data: filteredAlerts,
-    columns: alertColumns,
-    onSortingChange: setAlertSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    state: { sorting: alertSorting },
-  });
-
   // Stats
-  const pendingAlerts = alerts.filter((a) => a.status === "pending");
-  const overdueAlerts = pendingAlerts.filter((a) => getDaysUntil(a.due_date) < 0);
+  const activeCosts = operatingCosts.filter((cost) => cost.is_active);
+  const unpaidThisMonth = activeCosts.filter((cost) => cost.month_count === 0).length;
+  const spentThisMonth = (["DOP", "USD"] as const)
+    .map((currency) => ({
+      currency,
+      total: operatingCosts
+        .filter((cost) => cost.currency === currency)
+        .reduce((sum, cost) => sum + cost.month_total, 0),
+    }))
+    .filter(({ currency, total }) => currency === "DOP" || total > 0)
+    .map(({ currency, total }) => formatAmount(total, currency))
+    .join(" · ");
 
-  const isLoading = !userId || costsLoading || alertsLoading;
+  const isLoading = !userId || costsLoading;
 
   if (!canView) {
     return (
@@ -545,11 +410,11 @@ export default function OperatingCostsPage() {
     <div className="dashboard-grid w-full">
       <DashboardPageHeader
         title="Costos operativos"
-        description="Administra los costos recurrentes por sucursal, genera alertas de pago y registra gastos automaticamente al completar."
+        description="Los costos recurrentes de cada sucursal y lo que se ha gastado en ellos. Registra el gasto de un costo cuando lo pagues."
         stats={[
-          { label: "Costos activos", value: String(operatingCosts.filter((c) => c.is_active).length) },
-          { label: "Alertas pendientes", value: String(pendingAlerts.length), tone: pendingAlerts.length > 0 ? "warning" : "neutral" },
-          { label: "Vencidas", value: String(overdueAlerts.length), tone: overdueAlerts.length > 0 ? "warning" : "neutral" },
+          { label: "Costos activos", value: String(activeCosts.length) },
+          { label: "Gastado este mes", value: spentThisMonth },
+          { label: "Sin gasto este mes", value: String(unpaidThisMonth) },
         ]}
         actions={isAdmin ? <NewOperatingCostDialog /> : undefined}
       />
@@ -590,35 +455,13 @@ export default function OperatingCostsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Todos</SelectItem>
-              <SelectItem value="active">Activos / Pendientes</SelectItem>
-              <SelectItem value="inactive">Inactivos / Completados</SelectItem>
+              <SelectItem value="active">Activos</SelectItem>
+              <SelectItem value="inactive">Inactivos</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      <Tabs defaultValue="costs" className="w-full">
-        <div className="dashboard-panel flex items-center justify-between p-4">
-          <TabsList>
-            <TabsTrigger value="costs">Costos operativos</TabsTrigger>
-            <TabsTrigger value="alerts">Alertas</TabsTrigger>
-          </TabsList>
-          {isAdmin ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-xl"
-            onClick={() => generateAlertsMutation.mutate()}
-            disabled={generateAlertsMutation.isPending}
-          >
-            <RefreshCw className={`mr-1 h-4 w-4 ${generateAlertsMutation.isPending ? "animate-spin" : ""}`} />
-            Generar alertas
-          </Button>
-          ) : null}
-        </div>
-
-        {/* Costs Tab */}
-        <TabsContent value="costs" className="mt-0">
           <div className="dashboard-table-frame">
             <Table>
               <TableHeader>
@@ -673,66 +516,6 @@ export default function OperatingCostsPage() {
               </div>
             </div>
           </div>
-        </TabsContent>
-
-        {/* Alerts Tab */}
-        <TabsContent value="alerts" className="mt-0">
-          <div className="dashboard-table-frame">
-            <Table>
-              <TableHeader>
-                {alertTable.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={alertColumns.length} className="h-24">
-                      <div className="flex justify-center items-center h-full">
-                        <SpinnerLabel label="Cargando..." />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : alertTable.getRowModel().rows?.length ? (
-                  alertTable.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={alertColumns.length} className="h-24 text-center">
-                      No se encontraron alertas.{isAdmin ? ' Usa "Generar alertas" para crear las próximas.' : ""}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <div className="flex flex-col gap-3 border-t border-border/70 px-4 py-4 lg:flex-row lg:items-center lg:justify-end lg:gap-2">
-              <TablePageSize table={alertTable} />
-              <div className="flex-1" />
-              <div className="space-x-2">
-                <Button variant="outline" size="sm" className="rounded-xl" onClick={() => alertTable.previousPage()} disabled={!alertTable.getCanPreviousPage()}>
-                  Anterior
-                </Button>
-                <Button variant="outline" size="sm" className="rounded-xl" onClick={() => alertTable.nextPage()} disabled={!alertTable.getCanNextPage()}>
-                  Siguiente
-                </Button>
-              </div>
-            </div>
-          </div>
-        </TabsContent>
-      </Tabs>
 
       {/* Edit dialog */}
       <NewOperatingCostDialog
@@ -744,13 +527,12 @@ export default function OperatingCostsPage() {
         }}
       />
 
-      {/* Complete alert dialog */}
-      <CompleteAlertDialog
-        alert={completingAlert}
-        open={completeDialogOpen}
+      <OperatingCostExpenseDialog
+        cost={expenseCost}
+        branchName={expenseCost ? branchNameById[expenseCost.branch_id] : undefined}
+        open={!!expenseCost}
         onOpenChange={(open) => {
-          setCompleteDialogOpen(open);
-          if (!open) setCompletingAlert(null);
+          if (!open) setExpenseCost(null);
         }}
       />
     </div>

@@ -13,6 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useBankAccounts } from "@/hooks/use-bank-accounts";
 import { useConfigs } from "@/hooks/use-configs";
 import { transferFunds } from "@/actions/bank-accounts";
+import { can } from "@/lib/auth/can";
+import { PERMISSIONS } from "@/lib/auth/permissions";
 import { useAuthStore } from "@/store/auth";
 import { BankAccount } from "@/types/bank-account.types";
 import { Button } from "@/components/ui/button";
@@ -64,6 +66,9 @@ export function TransferFundsDialog({
   const { data: configs } = useConfigs();
   const allowedBranchIds =
     user?.type === "USER" ? user?.branch_ids : undefined;
+  // A petty-cash transfer by a branch user carries no fees, and the balance of
+  // a bank account is not theirs to see.
+  const isBranchUser = !can(user?.type, PERMISSIONS.settingsManage);
   const { data: allAccounts } = useBankAccounts(user?.id || "", {
     allowedBranchIds,
     activeOnly: true,
@@ -285,7 +290,7 @@ export function TransferFundsDialog({
             ) : null}
           </div>
 
-          {(lbtrFeeAmount > 0 || transferTaxPercentage > 0) ? (
+          {!isBranchUser && (lbtrFeeAmount > 0 || transferTaxPercentage > 0) ? (
             <div className="space-y-3 rounded-lg border p-3">
               <p className="text-sm font-medium">Comisiones</p>
 
@@ -328,7 +333,7 @@ export function TransferFundsDialog({
               { label: `Impuesto (${transferTaxPercentage}%)`, amount: -computedTax },
             ]}
           />
-          {selectedDestination ? (
+          {selectedDestination && (!isBranchUser || selectedDestination.account_type === "petty_cash") ? (
             <BalanceImpact
               account={selectedDestination}
               lines={[{ label: "Esta transferencia", amount: currentAmount }]}

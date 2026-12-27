@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireAuth, requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { OperatingCostFrequency } from "@/types/operating-cost.types";
+import { dateOnlyToISOString } from "@/utils/dates";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -38,11 +39,13 @@ interface UpdateOperatingCostData {
   description?: string | null;
 }
 
-interface CompleteAlertData {
-  alertId: string;
-  actualAmount: number;
-  bankAccountId?: string | null;
-  skipExpense?: boolean;
+interface CreateOperatingCostExpenseData {
+  operatingCostId: string;
+  amount: number;
+  bankAccountId: string;
+  /** YYYY-MM-DD */
+  date: string;
+  description?: string;
   lbtrFee?: number;
   transferTax?: number;
 }
@@ -151,59 +154,28 @@ export async function deleteOperatingCost(id: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Alert generation
+// Expense from an operating cost (admin only)
 // ---------------------------------------------------------------------------
 
-export async function generateAlerts() {
-  await requirePermission(PERMISSIONS.settingsManage);
-
-  const supabase = await getSupabaseServerClient();
-
-  const { error } = await supabase.rpc("generate_operating_cost_alerts");
-
-  if (error) {
-    throw new Error(`Error al generar alertas: ${error.message}`);
-  }
-
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/costos-operativos");
-}
-
-// Runs in the background when any signed-in user loads the alerts. The RPC only
-// adds the ones that are due, so repeating it is harmless.
-export async function ensureAlertsGenerated() {
-  await requireAuth();
-
-  const supabase = await getSupabaseServerClient();
-  const { error } = await supabase.rpc("generate_operating_cost_alerts");
-
-  if (error) {
-    throw new Error(`Error al generar alertas: ${error.message}`);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Alert completion (admin only)
-// ---------------------------------------------------------------------------
-
-export async function completeAlert(data: CompleteAlertData) {
+export async function createOperatingCostExpense(data: CreateOperatingCostExpenseData) {
   const session = await requirePermission(PERMISSIONS.settingsManage);
 
   const supabase = await getSupabaseServerClient();
-  const completedBy = await resolveSessionUserId(session, supabase);
+  const createdBy = await resolveSessionUserId(session, supabase);
 
-  const { error } = await supabase.rpc("complete_operating_cost_alert", {
-    p_alert_id: data.alertId,
-    p_actual_amount: data.actualAmount,
-    p_bank_account_id: data.skipExpense ? null : (data.bankAccountId ?? null),
-    p_completed_by: completedBy,
+  const { error } = await supabase.rpc("create_operating_cost_expense", {
+    p_operating_cost_id: data.operatingCostId,
+    p_amount: data.amount,
+    p_date: dateOnlyToISOString(data.date),
+    p_bank_account_id: data.bankAccountId,
+    p_description: data.description ?? null,
+    p_created_by: createdBy,
     p_lbtr_fee: data.lbtrFee ?? 0,
     p_transfer_tax: data.transferTax ?? 0,
-    p_skip_expense: data.skipExpense ?? false,
   });
 
   if (error) {
-    throw new Error(`Error al completar la alerta: ${error.message}`);
+    throw new Error(`Error al registrar el gasto: ${error.message}`);
   }
 
   revalidatePath("/dashboard");

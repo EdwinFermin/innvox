@@ -185,7 +185,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
       description={
         isEdit
           ? "Modifica los detalles del costo operativo recurrente."
-          : "Define un costo operativo recurrente asociado a una sucursal. Se generarán alertas automáticas según la frecuencia."
+          : "Define un costo recurrente de una sucursal. Luego podrás registrar su gasto cada vez que lo pagues."
       }
       contentClassName="sm:max-w-xl lg:max-w-2xl"
       trigger={
