@@ -42,7 +42,7 @@ function translateSegment(segment: string): string {
     "link-de-pago": "Link de pago",
     "bank-accounts": "Cuentas financieras",
     branches: "Sucursales",
-    parameters: "Parámetros",
+    parameters: "Configuración",
     "income-types": "Tipos de ingresos",
     "expense-types": "Tipos de gastos",
     loyalty: "Fidelidad",
