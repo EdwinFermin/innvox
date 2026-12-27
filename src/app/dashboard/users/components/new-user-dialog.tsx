@@ -81,7 +81,7 @@ export function NewUserDialog() {
       onOpenChange={setOpen}
       title="Nuevo usuario"
       description="Crea un acceso nuevo, asigna su rol operativo y limita las sucursales disponibles según el alcance del usuario."
-      contentClassName="max-h-[90vh] max-w-2xl overflow-y-auto"
+      contentClassName="sm:max-w-2xl"
       trigger={
         <Button
           variant="default"
@@ -105,7 +105,7 @@ export function NewUserDialog() {
                 <Input
                   id="new-user-name"
                   placeholder="Nombre completo…"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("name")}
                   disabled={isPending}
                 />
@@ -122,7 +122,7 @@ export function NewUserDialog() {
                   placeholder="usuario@correo.com…"
                   autoComplete="off"
                   spellCheck={false}
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("email")}
                   disabled={isPending}
                 />
@@ -140,7 +140,7 @@ export function NewUserDialog() {
                   }
                   disabled={isPending}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background">
+                  <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                     <SelectValue placeholder="Selecciona un rol" />
                   </SelectTrigger>
                   <SelectContent>
@@ -160,7 +160,7 @@ export function NewUserDialog() {
                   id="new-user-password"
                   type="password"
                   placeholder="Mínimo 6 caracteres…"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("password")}
                   disabled={isPending}
                 />

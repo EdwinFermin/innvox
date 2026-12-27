@@ -60,7 +60,7 @@ export function NewLinkPaymentDialog() {
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: NewLinkPaymentValues) => {
       if (!user?.id) {
-        throw new Error("No se encontro el usuario autenticado.");
+        throw new Error("No se encontró el usuario autenticado.");
       }
 
       await createLinkPayment({
@@ -76,7 +76,7 @@ export function NewLinkPaymentDialog() {
       setOpen(false);
     },
     onError: (error: Error) => {
-      toast.error(error.message || "Ocurrio un error inesperado.");
+      toast.error(error.message || "Ocurrió un error inesperado.");
     },
   });
 
@@ -88,7 +88,7 @@ export function NewLinkPaymentDialog() {
       onOpenChange={setOpen}
       title="Nuevo link de pago"
       description="Crea un link pendiente por sucursal, define el monto y deja lista la URL interna para compartir o generar QR."
-      contentClassName="max-h-[90vh] max-w-lg w-[calc(100vw-2rem)] overflow-y-auto"
+      contentClassName="sm:max-w-lg"
       trigger={
         <Button
           className="w-full rounded-2xl sm:w-auto"
@@ -117,7 +117,7 @@ export function NewLinkPaymentDialog() {
               }
               disabled={isPending}
             >
-              <SelectTrigger className="h-11 w-full rounded-2xl border-border/70 bg-background data-[size=default]:h-11">
+              <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                 <SelectValue placeholder="Selecciona una sucursal" />
               </SelectTrigger>
               <SelectContent>
@@ -141,7 +141,7 @@ export function NewLinkPaymentDialog() {
                 step="0.01"
                 min="0"
                 placeholder="0.00"
-                className="h-11 rounded-2xl border-border/70 bg-background"
+                className="h-11 w-full rounded-2xl border-input bg-background"
                 {...register("amount")}
                 disabled={isPending}
               />
@@ -152,7 +152,7 @@ export function NewLinkPaymentDialog() {
 
                 <div className="dashboard-field">
                   <label className="dashboard-field-label">Estado</label>
-                  <Input value="Pendiente" disabled className="h-11 rounded-2xl border-border/70 bg-background" />
+                  <Input value="Pendiente" disabled className="h-11 w-full rounded-2xl border-input bg-background" />
                 </div>
               </div>
 
@@ -161,7 +161,7 @@ export function NewLinkPaymentDialog() {
                 <Input
                   type="url"
                   placeholder="https://pagos.tuapp.com/checkout/123"
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                   {...register("paymentUrl")}
                   disabled={isPending}
                 />

@@ -187,7 +187,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
           ? "Modifica los detalles del costo operativo recurrente."
           : "Define un costo operativo recurrente asociado a una sucursal. Se generarán alertas automáticas según la frecuencia."
       }
-      contentClassName="max-h-[90vh] max-w-xl overflow-y-auto lg:max-w-2xl"
+      contentClassName="sm:max-w-xl lg:max-w-2xl"
       trigger={
         !isControlled
           ? trigger ?? (
@@ -212,7 +212,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                     onValueChange={(val) => setValue("branchId", val, { shouldValidate: true })}
                     disabled={isPending}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona una sucursal" />
                     </SelectTrigger>
                     <SelectContent>
@@ -230,7 +230,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                   <label className="dashboard-field-label">Nombre</label>
                   <Input
                     placeholder="Ej: Alquiler, Electricidad"
-                    className="h-11 rounded-2xl border-border/70 bg-background"
+                    className="h-11 w-full rounded-2xl border-input bg-background"
                     {...register("name")}
                     disabled={isPending}
                   />
@@ -244,7 +244,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                     onValueChange={(val) => setValue("expenseTypeId", val, { shouldValidate: true })}
                     disabled={isPending}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue placeholder="Selecciona un tipo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -266,7 +266,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                       step="0.01"
                       min="0"
                       placeholder="0.00"
-                      className="h-11 rounded-2xl border-border/70 bg-background"
+                      className="h-11 w-full rounded-2xl border-input bg-background"
                       {...register("defaultAmount")}
                       disabled={isPending}
                     />
@@ -279,7 +279,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                       onValueChange={(val) => setValue("currency", val as "DOP" | "USD", { shouldValidate: true })}
                       disabled={isPending}
                     >
-                      <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                      <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -299,7 +299,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                     onValueChange={(val) => setValue("frequency", val as FormValues["frequency"], { shouldValidate: true })}
                     disabled={isPending}
                   >
-                    <SelectTrigger className="min-h-12 w-full rounded-2xl border-border/70 bg-background px-4 py-3 text-base">
+                    <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -320,7 +320,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                       min="1"
                       max="31"
                       placeholder="Ej: 15"
-                      className="h-11 rounded-2xl border-border/70 bg-background"
+                      className="h-11 w-full rounded-2xl border-input bg-background"
                       {...register("dayOfMonth")}
                       disabled={isPending}
                     />
@@ -337,7 +337,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                       type="number"
                       min="1"
                       placeholder="Ej: 45"
-                      className="h-11 rounded-2xl border-border/70 bg-background"
+                      className="h-11 w-full rounded-2xl border-input bg-background"
                       {...register("customIntervalDays")}
                       disabled={isPending}
                     />
@@ -366,7 +366,7 @@ export function NewOperatingCostDialog({ editData, trigger, onSuccess, open: con
                   <Textarea
                     rows={3}
                     placeholder="Nota opcional…"
-                    className="rounded-2xl border-border/70 bg-background"
+                    className="rounded-2xl border-input bg-background"
                     {...register("description")}
                     disabled={isPending}
                   />

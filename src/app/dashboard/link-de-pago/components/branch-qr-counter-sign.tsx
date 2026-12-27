@@ -84,7 +84,7 @@ export const BranchQrCounterSign = React.forwardRef<
 
         <div className="border-t border-dashed border-[#d6ded4] pt-4 text-center">
           <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#8a9b95]">
-            Link publico
+            Link público
           </p>
           <p className="mt-2 break-all text-xs leading-5 text-[#5a6f67]">{publicLink}</p>
         </div>

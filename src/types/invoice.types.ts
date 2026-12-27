@@ -1,3 +1,8 @@
+export const INVOICE_TYPE_LABELS: Record<string, string> = {
+  FISCAL: "Crédito fiscal (B01)",
+  CONSUMO: "Consumo (B02)",
+};
+
 export interface Invoice {
   id: string;
   invoice_type: string;
@@ -8,6 +13,7 @@ export interface Invoice {
   monto_exento: number;
   monto_gravado: number;
   itbis: number;
+  income_id: string | null;
   created_at: string;
   user_id: string | null;
   created_by: string | null;

@@ -6,7 +6,6 @@ import {
   CircleUser,
   Settings2,
   LayoutDashboard,
-  FileSpreadsheet,
   BarChart,
   HandCoins,
   Settings,
@@ -82,13 +81,6 @@ export const masterNav: MasterNavItem[] = [
       { title: "Link de pago", url: "/dashboard/link-de-pago", roles: ["admin", "accountant", "user"] },
       { title: "Sincronizar Envíos RD", url: "/dashboard/sync-cuadres", roles: ["admin", "accountant", "user"] },
     ],
-  },
-  {
-    title: "Facturación",
-    url: "/dashboard/invoices",
-    icon: FileSpreadsheet,
-    isActive: true,
-    roles: ["admin", "accountant", "user"],
   },
   {
     title: "Clientes",

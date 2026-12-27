@@ -128,7 +128,7 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar tipo de gasto"
-              description="Esta accion eliminara el tipo de gasto de forma permanente."
+              description="Esta acción eliminará el tipo de gasto de forma permanente."
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {

@@ -206,7 +206,7 @@ const getCostColumns = (
               {canDelete ? (
                 <ConfirmDialog
                   title="Eliminar costo operativo"
-                  description={`¿Estás seguro de eliminar "${cost.name}"? Se eliminarán también todas las alertas pendientes asociadas.`}
+                  description={`Se eliminará "${cost.name}" junto con todas sus alertas pendientes.`}
                   confirmLabel="Eliminar"
                   cancelLabel="Cancelar"
                   onConfirm={async () => await onDelete(cost.id)}

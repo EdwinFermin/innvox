@@ -7,7 +7,6 @@ import {
   BanknoteArrowDown,
   BanknoteArrowUp,
   CalendarDays,
-  FileSpreadsheet,
   HandCoins,
   Plus,
   ReceiptText,
@@ -15,7 +14,6 @@ import {
 } from "lucide-react";
 
 import { TransferFundsDialog } from "@/app/dashboard/bank-accounts/components/transfer-funds-dialog";
-import { NewInvoiceDialog } from "@/app/dashboard/invoices/components/new-invoice-dialog";
 import { NewPayableDialog } from "@/app/dashboard/payables/components/new-payable-dialog";
 import { NewReceivableDialog } from "@/app/dashboard/receivables/components/new-receivable-dialog";
 import { NewExpenseDialog } from "@/app/dashboard/transactions/expenses/components/new-expense-dialog";
@@ -41,16 +39,14 @@ import { useBankAccounts } from "@/hooks/use-bank-accounts";
 import { useBranches } from "@/hooks/use-branches";
 import { useExpenseTypes } from "@/hooks/use-expense-types";
 import { useIncomeTypes } from "@/hooks/use-income-types";
-import { usePrintInvoice } from "@/hooks/use-print-invoice";
 import { can } from "@/lib/auth/can";
 import { PERMISSIONS, type Permission } from "@/lib/auth/permissions";
 import { formatMoney } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { BankAccount } from "@/types/bank-account.types";
-import { Invoice } from "@/types/invoice.types";
 
-type QuickActionId = "income" | "expense" | "invoice" | "receivable" | "payable" | "transfer";
+type QuickActionId = "income" | "expense" | "receivable" | "payable" | "transfer";
 
 interface QuickAction {
   id: QuickActionId;
@@ -66,7 +62,6 @@ interface QuickAction {
 const QUICK_ACTIONS: QuickAction[] = [
   { id: "income", label: "Registrar ingreso", shortLabel: "Ingreso", icon: BanknoteArrowUp },
   { id: "expense", label: "Registrar gasto", shortLabel: "Gasto", icon: BanknoteArrowDown },
-  { id: "invoice", label: "Nueva factura", shortLabel: "Factura", icon: FileSpreadsheet },
   { id: "receivable", label: "Nueva cuenta por cobrar", shortLabel: "Por cobrar", icon: HandCoins },
   { id: "payable", label: "Nueva cuenta por pagar", shortLabel: "Por pagar", icon: ReceiptText },
   {
@@ -130,21 +125,12 @@ export function QuickActionDialogs() {
     () => INITIAL_STATE,
   );
   const { user } = useAuthStore();
-  const { print, PrintContainer } = usePrintInvoice();
-  const [invoiceToPrint, setInvoiceToPrint] = React.useState<Invoice | null>(null);
 
   // Keeps the form catalogs cached. The dialogs reset themselves when a catalog
   // arrives, which would wipe what the user typed in the meantime.
   useBranches(user?.id || "", user?.type === "USER" ? user?.branch_ids : undefined);
   useIncomeTypes(user?.id || "");
   useExpenseTypes(user?.id || "");
-
-  const handleInvoiceSaved = ({ invoice }: { invoice: Invoice | null }) => {
-    if (!invoice) return;
-    setInvoiceToPrint(invoice);
-    // Wait for the hidden receipt to render before printing it.
-    setTimeout(() => print(), 200);
-  };
 
   // A new key per opening always starts from an empty form.
   const dialogProps = { open, onOpenChange: setQuickActionOpen, trigger: null };
@@ -153,15 +139,11 @@ export function QuickActionDialogs() {
     <>
       {id === "income" ? <NewIncomeDialog key={openings} {...dialogProps} /> : null}
       {id === "expense" ? <NewExpenseDialog key={openings} {...dialogProps} /> : null}
-      {id === "invoice" ? (
-        <NewInvoiceDialog key={openings} {...dialogProps} onSuccess={handleInvoiceSaved} />
-      ) : null}
       {id === "receivable" ? <NewReceivableDialog key={openings} {...dialogProps} /> : null}
       {id === "payable" ? <NewPayableDialog key={openings} {...dialogProps} /> : null}
       {id === "transfer" ? (
         <QuickTransfer key={openings} open={open} onOpenChange={setQuickActionOpen} />
       ) : null}
-      {invoiceToPrint ? <PrintContainer invoice={invoiceToPrint} /> : null}
     </>
   );
 }

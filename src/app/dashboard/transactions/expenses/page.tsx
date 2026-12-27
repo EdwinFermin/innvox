@@ -274,7 +274,7 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar gasto"
-              description="Se revertira el movimiento y se ajustara el balance de la cuenta relacionada."
+              description={`Se eliminará el gasto ${row.row.original.friendly_id} por ${currencyFormatter.format(Number(row.row.original.amount || 0))} y ese monto volverá a la cuenta.`}
               confirmLabel="Eliminar"
               onConfirm={() => onDelete(row.row.original.id)}
             >

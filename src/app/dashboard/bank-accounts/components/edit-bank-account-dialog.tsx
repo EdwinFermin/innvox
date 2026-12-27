@@ -175,7 +175,7 @@ export function EditBankAccountDialog({
       onOpenChange(false);
     },
     onError: (error: Error) => {
-      toast.error(error.message || "Ocurrio un error inesperado.");
+      toast.error(error.message || "Ocurrió un error inesperado.");
     },
   });
 
@@ -184,7 +184,7 @@ export function EditBankAccountDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Editar cuenta financiera"
-      contentClassName="max-w-2xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto"
+      contentClassName="sm:max-w-2xl"
       onSubmit={handleSubmit((values) => mutate(values as Values))}
       isSubmitting={isPending}
       canSubmit={isValid}
@@ -204,7 +204,7 @@ export function EditBankAccountDialog({
     >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-sm font-medium">
+              <label className="dashboard-field-label">
                 Tipo de cuenta
               </label>
               <Input
@@ -215,7 +215,7 @@ export function EditBankAccountDialog({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Moneda</label>
+              <label className="dashboard-field-label">Moneda</label>
               <Select
                 value={watch("currency")}
                 onValueChange={(val: Currency) =>
@@ -235,12 +235,12 @@ export function EditBankAccountDialog({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">
+            <label className="dashboard-field-label">
               Nombre de la cuenta
             </label>
             <Input {...register("accountName")} disabled={isPending} />
             {errors.accountName ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.accountName.message}
               </p>
             ) : null}
@@ -248,7 +248,7 @@ export function EditBankAccountDialog({
 
           {isBankAccount ? (
             <div className="space-y-3">
-              <label className="text-sm font-medium">
+              <label className="dashboard-field-label">
                 Sucursales asociadas
               </label>
               <div className="grid gap-2 max-h-48 overflow-auto rounded-md border p-3">
@@ -281,7 +281,7 @@ export function EditBankAccountDialog({
             </div>
           ) : (
             <div className="space-y-2">
-              <label className="text-sm font-medium">Sucursal</label>
+              <label className="dashboard-field-label">Sucursal</label>
               <Select
                 value={watch("pettyCashBranchId")}
                 onValueChange={(val) =>
@@ -308,20 +308,20 @@ export function EditBankAccountDialog({
           {isBankAccount ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Banco</label>
+                <label className="dashboard-field-label">Banco</label>
                 <Input
                   {...register("bankName")}
                   disabled={isPending}
                 />
                 {errors.bankName ? (
-                  <p className="text-xs text-red-500">
+                  <p className="dashboard-field-error">
                     {errors.bankName.message}
                   </p>
                 ) : null}
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  Numero de cuenta
+                <label className="dashboard-field-label">
+                  Número de cuenta
                 </label>
                 <Input
                   {...register("accountNumber")}
@@ -350,7 +350,7 @@ export function EditBankAccountDialog({
           )}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Icono o logo</label>
+            <label className="dashboard-field-label">Icono o logo</label>
             <div className="rounded-xl border border-dashed bg-muted/20 p-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-background shadow-sm">

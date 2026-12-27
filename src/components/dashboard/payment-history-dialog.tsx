@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -77,27 +78,26 @@ export function PaymentHistoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {subtitle ? (
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
-          ) : null}
+      <DialogContent className="dashboard-dialog-content sm:max-w-md">
+        <DialogHeader className="dashboard-dialog-header">
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">{title}</DialogTitle>
+          {subtitle ? <DialogDescription>{subtitle}</DialogDescription> : null}
         </DialogHeader>
 
+        <div className="dashboard-dialog-body">
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Cargando...</p>
+          <p className="text-sm text-muted-foreground">Cargando…</p>
         ) : !payments || payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">{emptyLabel}</p>
         ) : (
-          <ul className="divide-y">
+          <ul className="divide-y divide-border">
             {payments.map((payment) => (
               <li
                 key={payment.id}
                 className="flex items-center justify-between gap-3 py-3"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium">
+                  <p className="text-sm font-medium tabular-nums">
                     {currencyFormatter.format(Number(payment.amount || 0))}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -138,6 +138,7 @@ export function PaymentHistoryDialog({
             ))}
           </ul>
         )}
+        </div>
       </DialogContent>
     </Dialog>
   );

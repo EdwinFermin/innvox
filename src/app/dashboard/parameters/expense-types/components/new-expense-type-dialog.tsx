@@ -53,7 +53,7 @@ export function NewExpenseTypeDialog() {
       onOpenChange={setOpen}
       title="Nuevo tipo de gasto"
       description="Crea una categoría para clasificar tus gastos."
-      contentClassName="max-w-sm"
+      contentClassName="sm:max-w-sm"
       trigger={
         <Button variant="default" className="w-full" onClick={() => reset()}>
           <PlusCircle className="mr-1" />
@@ -67,7 +67,7 @@ export function NewExpenseTypeDialog() {
     >
           <div className="grid gap-6">
             <div className="grid gap-2">
-              <label htmlFor="name" className="text-sm font-medium text-start">
+              <label htmlFor="name" className="dashboard-field-label">
                 Nombre
               </label>
               <Input

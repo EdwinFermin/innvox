@@ -252,7 +252,7 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar cuenta por pagar"
-              description="Esta accion eliminara el registro de forma permanente."
+              description="Esta acción eliminará el registro de forma permanente."
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {
@@ -576,7 +576,7 @@ export default function PayablesPage() {
         }
         canVoid={can(user?.type, PERMISSIONS.dataDelete)}
         voidTitle="Anular pago"
-        voidDescription="Se eliminara el gasto del pago con sus comisiones, se restaurara el balance de la cuenta y el monto volvera a quedar pendiente."
+        voidDescription="Se eliminará el gasto del pago con sus comisiones, la cuenta volverá al saldo que tenía y el monto quedará pendiente otra vez."
         voidSuccessLabel="Pago anulado"
         onVoid={voidPayablePayment}
         invalidateKeys={["payables", "expenses", "bankAccounts", "bankTransactions"]}

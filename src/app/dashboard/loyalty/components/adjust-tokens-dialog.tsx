@@ -72,9 +72,9 @@ export function AdjustTokensDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="dashboard-dialog-content max-w-md w-[calc(100vw-2rem)]">
+        <DialogContent className="dashboard-dialog-content sm:max-w-md">
           <DialogHeader className="dashboard-dialog-header">
-            <DialogTitle className="text-2xl font-semibold tracking-[-0.03em]">
+            <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">
               Ajustar tokens
             </DialogTitle>
             <DialogDescription className="max-w-md leading-6">
@@ -85,7 +85,7 @@ export function AdjustTokensDialog({
           <div className="dashboard-dialog-body">
             <div className="dashboard-form-card space-y-5">
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/70 bg-muted/70 p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Tokens actuales
                 </p>
                 <TokenDots tokens={client?.tokens ?? 0} size="lg" />
@@ -99,14 +99,14 @@ export function AdjustTokensDialog({
                 <Input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Razon del ajuste..."
-                  className="h-11 rounded-2xl border-border/70 bg-background"
+                  placeholder="Razón del ajuste…"
+                  className="h-11 w-full rounded-2xl border-input bg-background"
                 />
               </div>
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="dashboard-dialog-footer gap-2">
             <Button
               variant="outline"
               className="h-11 rounded-2xl"

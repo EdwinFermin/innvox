@@ -206,9 +206,9 @@ export function GenerateLoyaltyQrDialog() {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="dashboard-dialog-content max-h-[90vh] max-w-lg w-[calc(100vw-2rem)] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="dashboard-dialog-content sm:max-w-lg">
         <DialogHeader className="dashboard-dialog-header">
-          <DialogTitle className="text-2xl font-semibold tracking-[-0.03em]">
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">
             QR de registro
           </DialogTitle>
           <DialogDescription className="max-w-md leading-6">
@@ -218,7 +218,7 @@ export function GenerateLoyaltyQrDialog() {
 
         <div className="dashboard-dialog-body">
           <div className="dashboard-form-card space-y-4">
-            <div className="space-y-4 rounded-2xl border border-border/70 bg-muted/70 p-5 sm:p-6">
+            <div className="space-y-4">
               <div className="flex justify-center">
                 <Image
                   src={qrCodeUrl}
@@ -232,14 +232,14 @@ export function GenerateLoyaltyQrDialog() {
 
               <div className="dashboard-field">
                 <label className="dashboard-field-label">Link de registro</label>
-                <Input value={registrationLink} readOnly className="h-11 rounded-2xl border-border/70 bg-background" />
+                <Input value={registrationLink} readOnly className="h-11 w-full rounded-2xl border-input bg-background" />
               </div>
 
-              <div className="rounded-2xl border border-dashed border-border/70 bg-muted/60 p-4 text-sm text-muted-foreground">
+              <div className="dashboard-field-hint">
                 Descarga una imagen lista para imprimir y colocar en la sucursal.
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2">
                 <Button
                   type="button"
                   variant="outline"

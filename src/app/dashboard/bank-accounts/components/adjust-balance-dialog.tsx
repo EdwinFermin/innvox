@@ -1,5 +1,6 @@
 "use client";
 
+import { BalanceImpact } from "@/components/dashboard/balance-impact";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 const schema = z.object({
   newBalance: z.coerce.number(),
-  description: z.string().min(1, "La descripcion del ajuste es obligatoria"),
+  description: z.string().min(1, "La descripción del ajuste es obligatoria"),
 });
 
 type Values = z.infer<typeof schema>;
@@ -43,6 +44,7 @@ export function AdjustBalanceDialog({
     handleSubmit,
     formState: { errors, isValid },
     reset,
+    watch,
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: "onChange",
@@ -65,7 +67,7 @@ export function AdjustBalanceDialog({
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: Values) => {
       if (!user?.id)
-        throw new Error("No se encontro el usuario autenticado.");
+        throw new Error("No se encontró el usuario autenticado.");
 
       await adjustBalance({
         bankAccountId: account.id,
@@ -85,21 +87,16 @@ export function AdjustBalanceDialog({
       onOpenChange(false);
     },
     onError: (error: Error) =>
-      toast.error(error.message || "Ocurrio un error inesperado."),
+      toast.error(error.message || "Ocurrió un error inesperado."),
   });
-
-  const formatBalance = new Intl.NumberFormat("es-DO", {
-    style: "currency",
-    currency: account.currency,
-  }).format(account.current_balance);
 
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Ajustar balance"
-      description={`Cuenta: ${account.account_name} \u00B7 Balance actual: ${formatBalance}`}
-      contentClassName="max-w-lg w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto"
+      description={`Corrige el saldo de ${account.account_name} cuando no coincide con el real.`}
+      contentClassName="sm:max-w-lg"
       onSubmit={handleSubmit((values) => mutate(values as Values))}
       isSubmitting={isPending}
       canSubmit={isValid}
@@ -119,7 +116,7 @@ export function AdjustBalanceDialog({
       }
     >
           <div className="space-y-2">
-            <label className="text-sm font-medium">
+            <label className="dashboard-field-label">
               Nuevo balance
             </label>
             <Input
@@ -129,15 +126,25 @@ export function AdjustBalanceDialog({
               disabled={isPending}
             />
             {errors.newBalance ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.newBalance.message}
               </p>
             ) : null}
           </div>
 
+          <BalanceImpact
+            account={account}
+            lines={[
+              {
+                label: "Este ajuste",
+                amount: (Number(watch("newBalance")) || 0) - (account.current_balance ?? 0),
+              },
+            ]}
+          />
+
           <div className="space-y-2">
-            <label className="text-sm font-medium">
-              Descripcion del ajuste
+            <label className="dashboard-field-label">
+              Descripción del ajuste
             </label>
             <Textarea
               rows={3}
@@ -145,7 +152,7 @@ export function AdjustBalanceDialog({
               disabled={isPending}
             />
             {errors.description ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.description.message}
               </p>
             ) : null}

@@ -40,6 +40,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -56,7 +57,10 @@ import { TableStateBody } from "@/components/ui/table-state-body";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuthStore } from "@/store/auth";
 import { useIncomes } from "@/hooks/use-incomes";
+import { useInvoices } from "@/hooks/use-invoices";
 import { Income } from "@/types/income.types";
+import { Invoice } from "@/types/invoice.types";
+import { IncomeInvoiceDialog } from "./components/income-invoice-dialog";
 import { NewIncomeDialog } from "./components/new-income-dialog";
 import { useBankAccounts } from "@/hooks/use-bank-accounts";
 import { isSafeAccountImageSrc } from "@/lib/bank-accounts";
@@ -107,12 +111,19 @@ const getColumns = (
   canDelete: boolean,
   toLocalMidnight: (value: Income["date"]) => Date | null,
   onDelete: (incomeId: string) => Promise<void>,
+  invoiceByIncomeId: Record<string, Invoice>,
+  onInvoice: (income: Income) => void,
 ): ColumnDef<Income>[] => [
   {
     accessorKey: "friendly_id",
     header: "Codigo",
     cell: ({ row }) => (
-      <div className="text-xs text-muted-foreground">{row.original.friendly_id}</div>
+      <div className="text-xs text-muted-foreground">
+        {row.original.friendly_id}
+        {invoiceByIncomeId[row.original.id] ? (
+          <div className="font-mono">NCF {invoiceByIncomeId[row.original.id].ncf}</div>
+        ) : null}
+      </div>
     ),
   },
   {
@@ -257,6 +268,9 @@ const getColumns = (
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Acciones</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => onInvoice(row.row.original)}>
+            {invoiceByIncomeId[row.row.original.id] ? "Ver factura" : "Emitir factura"}
+          </DropdownMenuItem>
           {canChangeAccount && (
             <NewIncomeDialog
               mode="edit-account"
@@ -274,7 +288,7 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar ingreso"
-              description="Se revertira el movimiento y se ajustara el balance de la cuenta relacionada."
+              description={`Se eliminará el ingreso ${row.row.original.friendly_id} por ${currencyFormatter.format(Number(row.row.original.amount || 0))} y ese monto saldrá de la cuenta.`}
               confirmLabel="Eliminar"
               onConfirm={() => onDelete(row.row.original.id)}
             >
@@ -319,6 +333,18 @@ export default function IncomesPage() {
   const { data: bankAccounts } = useBankAccounts(user?.id || "", { activeOnly: false });
   const { data: users } = useUsers();
   const queryClient = useQueryClient();
+  const { data: invoices } = useInvoices(user?.id || "");
+  const [invoiceIncome, setInvoiceIncome] = React.useState<Income | null>(null);
+
+  const invoiceByIncomeId = React.useMemo(
+    () =>
+      Object.fromEntries(
+        invoices
+          .filter((invoice) => invoice.income_id)
+          .map((invoice) => [invoice.income_id as string, invoice]),
+      ),
+    [invoices],
+  );
 
   React.useEffect(() => {
     if (user?.type === "ADMIN" || user?.type === "USER") {
@@ -539,6 +565,8 @@ export default function IncomesPage() {
         can(user?.type, PERMISSIONS.dataDelete),
         toLocalMidnight,
         handleDeleteIncome,
+        invoiceByIncomeId,
+        setInvoiceIncome,
       ),
     [
       branchNameById,
@@ -548,6 +576,7 @@ export default function IncomesPage() {
       user?.type,
       toLocalMidnight,
       handleDeleteIncome,
+      invoiceByIncomeId,
     ],
   );
 
@@ -732,6 +761,12 @@ export default function IncomesPage() {
         />
       </div>
       )}
+      <IncomeInvoiceDialog
+        income={invoiceIncome}
+        invoice={invoiceIncome ? invoiceByIncomeId[invoiceIncome.id] ?? null : null}
+        canVoid={can(user?.type, PERMISSIONS.dataDelete)}
+        onClose={() => setInvoiceIncome(null)}
+      />
     </div>
   );
 }

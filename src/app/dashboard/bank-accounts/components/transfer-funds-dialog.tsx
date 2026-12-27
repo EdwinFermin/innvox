@@ -1,5 +1,6 @@
 "use client";
 
+import { BalanceImpact } from "@/components/dashboard/balance-impact";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -35,7 +36,7 @@ const schema = z.object({
     .string()
     .min(1, "La fecha es obligatoria")
     .refine((value) => value <= getTodayDateKey(), "La fecha no puede estar en el futuro"),
-  description: z.string().min(1, "La descripcion es obligatoria"),
+  description: z.string().min(1, "La descripción es obligatoria"),
 });
 
 type Values = z.infer<typeof schema>;
@@ -139,12 +140,11 @@ export function TransferFundsDialog({
   const computedTax = includeTransferTax
     ? Math.round(currentAmount * (transferTaxPercentage / 100) * 100) / 100
     : 0;
-  const totalDeduction = currentAmount + computedLBTR + computedTax;
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: Values) => {
       if (!user?.id)
-        throw new Error("No se encontro el usuario autenticado.");
+        throw new Error("No se encontró el usuario autenticado.");
 
       const lbtr = includeLBTR ? lbtrFeeAmount : 0;
       const tax = includeTransferTax
@@ -175,7 +175,7 @@ export function TransferFundsDialog({
       onOpenChange(false);
     },
     onError: (error: Error) =>
-      toast.error(error.message || "Ocurrio un error inesperado."),
+      toast.error(error.message || "Ocurrió un error inesperado."),
   });
 
   const formatCurrency = React.useCallback(
@@ -187,15 +187,13 @@ export function TransferFundsDialog({
     [],
   );
 
-  const formatBalance = formatCurrency(account.current_balance, account.currency);
-
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Mover fondos"
-      description={`Desde: ${account.account_name} \u00B7 Balance disponible: ${formatBalance}`}
-      contentClassName="max-w-lg w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto"
+      description={`Desde ${account.account_name}.`}
+      contentClassName="sm:max-w-lg"
       onSubmit={handleSubmit((values) => mutate(values as Values))}
       isSubmitting={isPending}
       canSubmit={isValid}
@@ -215,7 +213,7 @@ export function TransferFundsDialog({
       }
     >
           <div className="space-y-2">
-            <label className="text-sm font-medium">
+            <label className="dashboard-field-label">
               Cuenta destino
             </label>
             <Select
@@ -227,7 +225,7 @@ export function TransferFundsDialog({
               }
               disabled={isPending}
             >
-              <SelectTrigger className="h-auto min-h-12 w-full">
+              <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
                 {selectedDestination ? (
                   <BankAccountOptionContent account={selectedDestination} />
                 ) : (
@@ -249,14 +247,14 @@ export function TransferFundsDialog({
               </SelectContent>
             </Select>
             {errors.destinationAccountId ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.destinationAccountId.message}
               </p>
             ) : null}
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Monto</label>
+            <label className="dashboard-field-label">Monto</label>
             <Input
               type="number"
               step="0.01"
@@ -266,14 +264,14 @@ export function TransferFundsDialog({
               disabled={isPending || lockAmount}
             />
             {errors.amount ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.amount.message}
               </p>
             ) : null}
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Fecha</label>
+            <label className="dashboard-field-label">Fecha</label>
             <Input
               type="date"
               max={getTodayDateKey()}
@@ -281,7 +279,7 @@ export function TransferFundsDialog({
               disabled={isPending}
             />
             {errors.date ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.date.message}
               </p>
             ) : null}
@@ -300,7 +298,7 @@ export function TransferFundsDialog({
                     disabled={isPending}
                   />
                   <label htmlFor="includeLBTR" className="text-sm cursor-pointer">
-                    Incluir comision LBTR ({formatCurrency(lbtrFeeAmount, account.currency)})
+                    Incluir comisión LBTR ({formatCurrency(lbtrFeeAmount, account.currency)})
                   </label>
                 </div>
               ) : null}
@@ -319,42 +317,33 @@ export function TransferFundsDialog({
                 </div>
               ) : null}
 
-              {(computedLBTR > 0 || computedTax > 0) && currentAmount > 0 ? (
-                <div className="space-y-1 border-t pt-2 text-sm text-muted-foreground">
-                  <div className="flex justify-between">
-                    <span>Monto de transferencia</span>
-                    <span>{formatCurrency(currentAmount, account.currency)}</span>
-                  </div>
-                  {computedLBTR > 0 ? (
-                    <div className="flex justify-between">
-                      <span>Comision LBTR</span>
-                      <span>+{formatCurrency(computedLBTR, account.currency)}</span>
-                    </div>
-                  ) : null}
-                  {computedTax > 0 ? (
-                    <div className="flex justify-between">
-                      <span>Impuesto ({transferTaxPercentage}%)</span>
-                      <span>+{formatCurrency(computedTax, account.currency)}</span>
-                    </div>
-                  ) : null}
-                  <div className="flex justify-between font-medium text-foreground border-t pt-1">
-                    <span>Total a debitar</span>
-                    <span>{formatCurrency(totalDeduction, account.currency)}</span>
-                  </div>
-                </div>
-              ) : null}
             </div>
           ) : null}
 
+          <BalanceImpact
+            account={account}
+            lines={[
+              { label: "Esta transferencia", amount: -currentAmount },
+              { label: "Comisión LBTR", amount: -computedLBTR },
+              { label: `Impuesto (${transferTaxPercentage}%)`, amount: -computedTax },
+            ]}
+          />
+          {selectedDestination ? (
+            <BalanceImpact
+              account={selectedDestination}
+              lines={[{ label: "Esta transferencia", amount: currentAmount }]}
+            />
+          ) : null}
+
           <div className="space-y-2">
-            <label className="text-sm font-medium">Descripcion</label>
+            <label className="dashboard-field-label">Descripción</label>
             <Textarea
               rows={3}
               {...register("description")}
               disabled={isPending}
             />
             {errors.description ? (
-              <p className="text-xs text-red-500">
+              <p className="dashboard-field-error">
                 {errors.description.message}
               </p>
             ) : null}

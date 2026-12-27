@@ -87,11 +87,11 @@ export function FormDialog({
         <DialogHeader className="dashboard-dialog-header">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-2">
-              <DialogTitle className="text-2xl font-semibold tracking-[-0.03em]">
+              <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">
                 {title}
               </DialogTitle>
               {description && (
-                <DialogDescription className="max-w-2xl leading-6">
+                <DialogDescription className="max-w-prose leading-6 text-pretty">
                   {description}
                 </DialogDescription>
               )}
@@ -100,11 +100,12 @@ export function FormDialog({
           </div>
         </DialogHeader>
 
-        <form onSubmit={onSubmit}>
-          <div className="dashboard-dialog-body">{children}</div>
+        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="dashboard-dialog-body min-h-0 flex-1 overflow-y-auto">{children}</div>
 
+          <div className="dashboard-dialog-footer">
           {footer ?? (
-            <DialogFooter className="dashboard-dialog-footer">
+            <DialogFooter className="flex-row *:flex-1 sm:*:flex-none">
               <Button
                 type="button"
                 variant="outline"
@@ -123,6 +124,7 @@ export function FormDialog({
               </Button>
             </DialogFooter>
           )}
+          </div>
         </form>
       </DialogContent>
     </Dialog>

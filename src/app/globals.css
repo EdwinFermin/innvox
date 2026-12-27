@@ -167,15 +167,17 @@
   }
 
   .dashboard-dialog-header {
-    @apply border-b border-border/60 px-6 py-5 sm:px-7;
+    @apply shrink-0 border-b border-border/60 px-6 py-5 pr-14 sm:px-7 sm:pr-14;
   }
 
   .dashboard-dialog-body {
     @apply space-y-5 px-6 py-6 sm:px-7;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
   }
 
   .dashboard-dialog-footer {
-    @apply border-t border-border/60 bg-muted/15 px-6 py-4 sm:px-7;
+    @apply shrink-0 border-t border-border/60 bg-muted/15 px-6 py-4 sm:px-7;
   }
 
   .dashboard-field {
@@ -194,13 +196,48 @@
     @apply text-xs font-medium text-destructive;
   }
 
+  /* A group of fields. Dialogs are already a surface: no card inside a card. */
   .dashboard-form-card {
-    @apply min-w-0 rounded-xl border border-border bg-muted/70 p-4;
+    @apply min-w-0;
   }
 
   .dashboard-info-surface {
     @apply rounded-xl border border-border bg-muted/85 p-4;
   }
+}
+
+/* Unlayered on purpose: the dialog shell has to win over the utility defaults
+   of DialogContent (grid, gap, padding) whatever classes the caller passes.
+   The header and footer stay put; only the body scrolls. */
+.dashboard-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  max-height: calc(100dvh - 2rem);
+  border-radius: 1rem;
+  background-color: var(--card);
+}
+
+@media (min-width: 40rem) {
+  .dashboard-dialog-content {
+    max-height: 90dvh;
+  }
+}
+
+.dashboard-dialog-content > .dashboard-dialog-body,
+.dashboard-dialog-content > form {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.dashboard-dialog-content > .dashboard-dialog-body {
+  overflow-y: auto;
+}
+
+.dashboard-dialog-header {
+  text-align: left;
 }
 
 /* Evita desbordes en inputs tipo date (iOS) */
