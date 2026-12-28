@@ -3,10 +3,17 @@
 import { Button } from "@/components/ui/button";
 import { DashboardPageHeader } from "@/components/ui/dashboard-page-header";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useEffect, useMemo } from "react";
 import z from "zod";
 import { toast } from "sonner";
@@ -15,6 +22,21 @@ import { useConfigs } from "@/hooks/use-configs";
 import { can } from "@/lib/auth/can";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { updateConfigs } from "@/actions/configs";
+import { useRouter } from "next/navigation";
+import { BUSINESS_TIME_ZONE, isValidTimeZone } from "@/utils/dates";
+
+const TIME_ZONE_OPTIONS = [
+  { value: "America/Santo_Domingo", label: "República Dominicana (Santo Domingo)" },
+  { value: "America/Puerto_Rico", label: "Puerto Rico" },
+  { value: "America/New_York", label: "Estados Unidos - Este (Nueva York)" },
+  { value: "America/Chicago", label: "Estados Unidos - Centro (Chicago)" },
+  { value: "America/Los_Angeles", label: "Estados Unidos - Pacífico (Los Ángeles)" },
+  { value: "America/Panama", label: "Panamá" },
+  { value: "America/Bogota", label: "Colombia (Bogotá)" },
+  { value: "America/Mexico_City", label: "México (Ciudad de México)" },
+  { value: "Europe/Madrid", label: "España (Madrid)" },
+  { value: "UTC", label: "UTC" },
+];
 
 const settingsSchema = z.object({
   NCFRangeStart: z
@@ -38,6 +60,7 @@ const settingsSchema = z.object({
     .nonempty("El porcentaje de Gravado es obligatorio"),
   TransferTaxPercentage: z.string(),
   LBTRFee: z.string(),
+  SystemTimeZone: z.string().refine(isValidTimeZone, "La zona horaria no es válida"),
 });
 
 type SettingsValues = z.infer<typeof settingsSchema>;
@@ -52,16 +75,19 @@ const EMPTY_SETTINGS_VALUES: SettingsValues = {
   GravadoPercentage: "",
   TransferTaxPercentage: "",
   LBTRFee: "",
+  SystemTimeZone: BUSINESS_TIME_ZONE,
 };
 
 export default function SettingsPage() {
   const { user } = useAuthStore();
   const canManageSettings = can(user?.type, PERMISSIONS.settingsManage);
 
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { data: configs, isLoading } = useConfigs();
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -84,6 +110,7 @@ export default function SettingsPage() {
     const gravado = configs.GRAVADO ?? {};
     const transferTax = configs.TRANSFER_TAX ?? {};
     const lbtrFee = configs.LBTR_FEE ?? {};
+    const systemClock = configs.SYSTEM_CLOCK ?? {};
 
     return {
       NCFRangeStart: String(ncf.range_start ?? ""),
@@ -95,6 +122,9 @@ export default function SettingsPage() {
       GravadoPercentage: String(gravado.percentage ?? ""),
       TransferTaxPercentage: String(transferTax.percentage ?? ""),
       LBTRFee: String(lbtrFee.amount ?? ""),
+      SystemTimeZone: isValidTimeZone(systemClock.timezone)
+        ? systemClock.timezone
+        : BUSINESS_TIME_ZONE,
     };
   }, [configs]);
 
@@ -120,11 +150,13 @@ export default function SettingsPage() {
         GRAVADO: { percentage: values.GravadoPercentage },
         TRANSFER_TAX: { percentage: values.TransferTaxPercentage },
         LBTR_FEE: { amount: values.LBTRFee },
+        SYSTEM_CLOCK: { timezone: values.SystemTimeZone },
       });
     },
     onSuccess: () => {
       toast.success("Configuracion guardada");
       queryClient.invalidateQueries({ queryKey: ["configs"] });
+      router.refresh();
     },
     onError: (error: Error) => {
       toast.error(error?.message || "Error al guardar la configuracion");
@@ -379,6 +411,56 @@ export default function SettingsPage() {
               {errors.LBTRFee && (
                 <p className="text-red-500 text-xs">
                   {errors.LBTRFee.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <Separator className="my-6" />
+
+          <div className="grid gap-6">
+            <h3 className="text-lg font-semibold">Fecha y hora del sistema</h3>
+            <div className="grid gap-2">
+              <label
+                htmlFor="SystemTimeZone"
+                className="text-sm font-medium text-start"
+              >
+                Zona horaria
+              </label>
+              <Controller
+                control={control}
+                name="SystemTimeZone"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger id="SystemTimeZone" className="w-sm">
+                      <SelectValue placeholder="Selecciona una zona horaria" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIME_ZONE_OPTIONS.some(
+                        (option) => option.value === field.value,
+                      ) ? null : (
+                        <SelectItem value={field.value}>{field.value}</SelectItem>
+                      )}
+                      {TIME_ZONE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p className="text-muted-foreground text-xs">
+                El sistema usa su propia fecha y hora en esta zona, sin
+                depender del reloj de cada computadora.
+              </p>
+              {errors.SystemTimeZone && (
+                <p className="text-red-500 text-xs">
+                  {errors.SystemTimeZone.message}
                 </p>
               )}
             </div>

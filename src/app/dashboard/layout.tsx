@@ -16,11 +16,18 @@ import { Separator } from "@/components/ui/separator";
 import { ReactNode } from "react";
 import { DynamicBreadcrumb } from "@/components/ui/dynamic-breadcrumb";
 import { requireAuth } from "@/lib/auth/guards";
+import { getSystemClockSnapshot } from "@/lib/system-clock";
+import {
+  SystemClockBadge,
+  SystemClockProvider,
+} from "@/components/dashboard/system-clock";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   await requireAuth();
+  const systemClock = await getSystemClockSnapshot();
 
   return (
+    <SystemClockProvider serverNow={systemClock.now} timeZone={systemClock.timeZone}>
     <SidebarProvider>
       <a
         href="#main-content"
@@ -40,6 +47,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             <div className="min-w-0 flex-1">
               <DynamicBreadcrumb />
             </div>
+            <SystemClockBadge className="hidden lg:flex" />
             <QuickActionMenu placement="header" />
           </div>
         </header>
@@ -53,5 +61,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         <QuickActionMenu placement="floating" />
       </SidebarInset>
     </SidebarProvider>
+    </SystemClockProvider>
   );
 }

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { assertBranchAccess } from "@/lib/auth/branch-scope";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
+import { assertNotFutureDate } from "@/lib/system-clock";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -74,17 +75,8 @@ async function validateCreateExpenseReferences(params: {
   data: z.infer<typeof createExpenseSchema>;
 }) {
   const { supabase, session, data } = params;
-  const expenseDate = new Date(data.date);
 
-  if (Number.isNaN(expenseDate.getTime())) {
-    throw new Error("La fecha del gasto no es válida.");
-  }
-
-  const todayEnd = new Date();
-  todayEnd.setHours(23, 59, 59, 999);
-  if (expenseDate > todayEnd) {
-    throw new Error("La fecha del gasto no puede estar en el futuro.");
-  }
+  await assertNotFutureDate(data.date);
 
   await assertBranchAccess(session, supabase, data.branchId);
 

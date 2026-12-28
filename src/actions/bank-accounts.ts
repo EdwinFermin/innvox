@@ -9,6 +9,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { assertNotFutureDate } from "@/lib/system-clock";
 import type { Database } from "@/lib/supabase/types";
 import { dateOnlyToISOString } from "@/utils/dates";
 
@@ -230,6 +231,9 @@ export async function toggleBankAccountActive(id: string, isActive: boolean) {
 export async function transferFunds(data: TransferFundsData) {
   const session = await requirePermission(PERMISSIONS.cashboxTransfer);
   const validated = transferFundsSchema.parse(data);
+  if (validated.date) {
+    await assertNotFutureDate(validated.date);
+  }
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
