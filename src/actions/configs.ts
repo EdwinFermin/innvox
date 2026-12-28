@@ -15,6 +15,7 @@ interface ConfigData {
   GRAVADO?: Json;
   TRANSFER_TAX?: Json;
   LBTR_FEE?: Json;
+  SYSTEM_CLOCK?: Json;
 }
 
 export async function updateConfigs(data: ConfigData) {

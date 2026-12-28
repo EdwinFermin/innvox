@@ -13,6 +13,42 @@ const LEADING_DATE_ONLY_PATTERN = /^(\d{4}-\d{2}-\d{2})(?:T|$)/;
 
 export const BUSINESS_TIME_ZONE = "America/Santo_Domingo";
 
+let systemTimeZone = BUSINESS_TIME_ZONE;
+let systemClockOffsetMs = 0;
+
+export function isValidTimeZone(timeZone: unknown): timeZone is string {
+  if (typeof timeZone !== "string" || !timeZone) return false;
+
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The system clock is the server's time shown in the configured time zone.
+ * In the browser it is kept as an offset from the device clock, so a device
+ * with a wrong date still resolves the same "today" as the server.
+ */
+export function setSystemClock(params: { timeZone?: string; offsetMs?: number }) {
+  if (isValidTimeZone(params.timeZone)) {
+    systemTimeZone = params.timeZone;
+  }
+  if (typeof params.offsetMs === "number" && Number.isFinite(params.offsetMs)) {
+    systemClockOffsetMs = params.offsetMs;
+  }
+}
+
+export function getSystemTimeZone() {
+  return systemTimeZone;
+}
+
+export function getSystemNow() {
+  return new Date(Date.now() + systemClockOffsetMs);
+}
+
 function pad(value: number) {
   return `${value}`.padStart(2, "0");
 }
@@ -23,7 +59,7 @@ function buildDateKey(year: number, month: number, day: number) {
 
 function getDatePartsInTimeZone(
   date: Date,
-  timeZone: string = BUSINESS_TIME_ZONE,
+  timeZone: string = systemTimeZone,
 ) {
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -85,8 +121,8 @@ export function dateOnlyToISOString(dateString: string): string {
   return toUTCDate(dateString).toISOString();
 }
 
-export function getTodayDateKey(timeZone: string = BUSINESS_TIME_ZONE) {
-  const parts = getDatePartsInTimeZone(new Date(), timeZone);
+export function getTodayDateKey(timeZone: string = systemTimeZone) {
+  const parts = getDatePartsInTimeZone(getSystemNow(), timeZone);
 
   if (!parts) {
     throw new Error("Unable to compute today's date key.");
@@ -95,7 +131,7 @@ export function getTodayDateKey(timeZone: string = BUSINESS_TIME_ZONE) {
   return buildDateKey(parts.year, parts.month, parts.day);
 }
 
-export function getMonthStartDateKey(timeZone: string = BUSINESS_TIME_ZONE) {
+export function getMonthStartDateKey(timeZone: string = systemTimeZone) {
   const todayKey = getTodayDateKey(timeZone);
   return `${todayKey.slice(0, 7)}-01`;
 }
@@ -173,7 +209,7 @@ export function getDateOnlyMonthKey(
 
 export function getTimestampDateKey(
   value: string | Date | null | undefined,
-  timeZone: string = BUSINESS_TIME_ZONE,
+  timeZone: string = systemTimeZone,
 ): string | null {
   const date = parseDate(value);
   if (!date) return null;
@@ -186,7 +222,7 @@ export function getTimestampDateKey(
 
 export function getTimestampMonthKey(
   value: string | Date | null | undefined,
-  timeZone: string = BUSINESS_TIME_ZONE,
+  timeZone: string = systemTimeZone,
 ): string | null {
   const key = getTimestampDateKey(value, timeZone);
   return key ? key.slice(0, 7) : null;

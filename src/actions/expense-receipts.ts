@@ -12,6 +12,7 @@ import {
 } from "@/lib/expense-receipts";
 import { requireAuth } from "@/lib/auth/guards";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSystemTodayKey } from "@/lib/system-clock";
 import type { BankAccount } from "@/types/bank-account.types";
 import type { Branch } from "@/types/branch.types";
 import type { ExpenseReceiptAnalysis } from "@/types/expense-receipt.types";
@@ -161,7 +162,7 @@ export async function analyzeExpenseReceipt(
     }),
   ];
 
-  if (date && date > new Date().toISOString().slice(0, 10)) {
+  if (date && date > (await getSystemTodayKey())) {
     issues.push("La fecha detectada está en el futuro; revísala antes de guardar.");
   }
 

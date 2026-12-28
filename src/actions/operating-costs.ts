@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/auth/guards";
+import { assertNotFutureDate } from "@/lib/system-clock";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -159,6 +160,7 @@ export async function deleteOperatingCost(id: string) {
 
 export async function createOperatingCostExpense(data: CreateOperatingCostExpenseData) {
   const session = await requirePermission(PERMISSIONS.settingsManage);
+  await assertNotFutureDate(data.date);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { assertAccountsInBranch, assertBranchAccess } from "@/lib/auth/branch-scope";
 import { requireAuth, requirePermission } from "@/lib/auth/guards";
+import { assertNotFutureDate } from "@/lib/system-clock";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { resolveSessionUserId } from "@/lib/auth/session-user";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,6 +25,7 @@ interface UpdateIncomeAccountData {
 
 export async function createIncome(data: CreateIncomeData) {
   const session = await requireAuth();
+  await assertNotFutureDate(data.date);
 
   const supabase = await getSupabaseServerClient();
   const createdBy = await resolveSessionUserId(session, supabase);
