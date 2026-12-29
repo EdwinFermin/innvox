@@ -529,6 +529,7 @@ export interface Database {
           description: string | null;
           status: string;
           source_bank_transaction_id: string | null;
+          source_expense_id: string | null;
           created_at: string;
           created_by: string | null;
         };
@@ -544,6 +545,7 @@ export interface Database {
           description?: string | null;
           status: string;
           source_bank_transaction_id?: string | null;
+          source_expense_id?: string | null;
           created_at?: string;
           created_by?: string | null;
         };
@@ -559,6 +561,7 @@ export interface Database {
           description?: string | null;
           status?: string;
           source_bank_transaction_id?: string | null;
+          source_expense_id?: string | null;
           created_at?: string;
           created_by?: string | null;
         };
@@ -1297,6 +1300,24 @@ export interface Database {
           p_bank_account_id: string;
         };
         Returns: undefined;
+      };
+      create_receivable_with_expense: {
+        Args: {
+          p_branch_id: string;
+          p_client_id: string;
+          p_name: string;
+          p_amount: number;
+          p_due_date: string;
+          p_description: string | null;
+          p_status: string;
+          p_expense_type_id: string;
+          p_bank_account_id: string;
+          p_expense_date: string;
+          p_created_by?: string | null;
+          p_lbtr_fee?: number;
+          p_transfer_tax?: number;
+        };
+        Returns: string;
       };
       create_operating_cost_expense: {
         Args: {

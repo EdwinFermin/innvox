@@ -252,7 +252,11 @@ const getColumns = (
           {canDelete && (
             <ConfirmDialog
               title="Eliminar cuenta por cobrar"
-              description="Esta acción eliminará el registro de forma permanente."
+              description={
+                row.row.original.source_expense_id
+                  ? "Esta acción eliminará el registro de forma permanente. El gasto que se generó con ella se conserva; si no corresponde, elimínalo desde Gastos."
+                  : "Esta acción eliminará el registro de forma permanente."
+              }
               confirmLabel="Eliminar"
               onConfirm={async () => {
                 try {

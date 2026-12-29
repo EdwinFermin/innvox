@@ -6,10 +6,13 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { BankAccountOptionContent } from "@/components/bank-account-option-content";
 import { ClientsCombobox } from "@/components/clients-combobox";
-import { createReceivable } from "@/actions/receivables";
+import { BalanceImpact } from "@/components/dashboard/balance-impact";
+import { createReceivable, createReceivableWithExpense } from "@/actions/receivables";
 import { useClients } from "@/hooks/use-clients";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,7 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useBankAccounts } from "@/hooks/use-bank-accounts";
 import { useBranches } from "@/hooks/use-branches";
+import { useConfigs } from "@/hooks/use-configs";
+import { useExpenseTypes } from "@/hooks/use-expense-types";
+import { accountSupportsBranch } from "@/lib/bank-accounts";
+import { formatMoney } from "@/lib/format-currency";
 import { useAuthStore } from "@/store/auth";
 import { getDateInputValue, getTodayDateKey } from "@/utils/dates";
 
@@ -31,10 +39,36 @@ const newReceivableSchema = z.object({
   due_date: z.string().min(1, "La fecha de vencimiento es obligatoria"),
   status: z.string().min(1, "El estado es obligatorio"),
   description: z.string().min(1, "La descripción es obligatoria"),
+  generate_expense: z.boolean(),
+  expense_type_id: z.string(),
+  bank_account_id: z.string(),
+  expense_date: z.string(),
+}).superRefine((values, ctx) => {
+  if (!values.generate_expense) return;
+
+  if (!values.expense_type_id) {
+    ctx.addIssue({ code: "custom", path: ["expense_type_id"], message: "El tipo de gasto es obligatorio" });
+  }
+  if (!values.bank_account_id) {
+    ctx.addIssue({ code: "custom", path: ["bank_account_id"], message: "La cuenta financiera es obligatoria" });
+  }
+  if (!values.expense_date) {
+    ctx.addIssue({ code: "custom", path: ["expense_date"], message: "La fecha del gasto es obligatoria" });
+  }
 });
 
 type NewReceivableValues = z.infer<typeof newReceivableSchema>;
 type NewReceivableFormValues = z.input<typeof newReceivableSchema>;
+
+const getDefaultValues = (branchId = ""): Partial<NewReceivableFormValues> => ({
+  branch_id: branchId,
+  status: "pendiente",
+  due_date: getTodayDateKey(),
+  generate_expense: false,
+  expense_type_id: "",
+  bank_account_id: "",
+  expense_date: getTodayDateKey(),
+});
 
 interface NewReceivableDialogProps {
   /** Pass `null` to render no trigger, when the open state is controlled. */
@@ -58,6 +92,15 @@ export function NewReceivableDialog({
     user?.type === "USER" ? user?.branch_ids : undefined,
   );
   const { data: clients } = useClients(user?.id || "");
+  const { data: expenseTypes } = useExpenseTypes(user?.id || "");
+  const { data: bankAccounts } = useBankAccounts(user?.id || "");
+  const { data: configs } = useConfigs();
+
+  const [includeLBTR, setIncludeLBTR] = React.useState(false);
+  const [includeTransferTax, setIncludeTransferTax] = React.useState(false);
+
+  const lbtrFeeAmount = Number(configs.LBTR_FEE?.amount) || 0;
+  const transferTaxPercentage = Number(configs.TRANSFER_TAX?.percentage) || 0;
 
   const {
     register,
@@ -70,11 +113,7 @@ export function NewReceivableDialog({
   } = useForm<NewReceivableFormValues>({
     resolver: zodResolver(newReceivableSchema),
     mode: "onChange",
-    defaultValues: {
-      branch_id: "",
-      status: "pendiente",
-      due_date: getTodayDateKey(),
-    },
+    defaultValues: getDefaultValues(),
   });
 
   // Branch users usually have a single branch: never make them pick it.
@@ -84,6 +123,53 @@ export function NewReceivableDialog({
     }
   }, [branches, open, setValue]);
 
+  const branchId = watch("branch_id");
+  const generateExpense = watch("generate_expense");
+  const selectedAccountId = watch("bank_account_id");
+
+  // Receivables are in DOP, so the expense has to come out of a DOP account.
+  const availableAccounts = React.useMemo(
+    () =>
+      branchId
+        ? bankAccounts.filter(
+            (account) => account.currency === "DOP" && accountSupportsBranch(account, branchId),
+          )
+        : [],
+    [bankAccounts, branchId],
+  );
+
+  const selectedAccount = React.useMemo(
+    () => availableAccounts.find((account) => account.id === selectedAccountId) ?? null,
+    [availableAccounts, selectedAccountId],
+  );
+
+  // Auto-select when only one option is available
+  React.useEffect(() => {
+    if (generateExpense && availableAccounts.length === 1 && !selectedAccountId) {
+      setValue("bank_account_id", availableAccounts[0].id, { shouldValidate: true });
+    }
+  }, [availableAccounts, generateExpense, selectedAccountId, setValue]);
+
+  const currentAmount = Number(watch("amount")) || 0;
+  const computedLBTR = includeLBTR ? lbtrFeeAmount : 0;
+  const computedTax = includeTransferTax
+    ? Math.round(currentAmount * (transferTaxPercentage / 100) * 100) / 100
+    : 0;
+
+  const resetForm = () => {
+    setIncludeLBTR(false);
+    setIncludeTransferTax(false);
+    reset(getDefaultValues(branches.length === 1 ? branches[0].id : ""));
+  };
+
+  const toggleGenerateExpense = (checked: boolean) => {
+    setValue("generate_expense", checked, { shouldValidate: true });
+    // The client owes what was just paid: it cannot start as collected.
+    if (checked && watch("status") === "pagado") {
+      setValue("status", "pendiente", { shouldValidate: true });
+    }
+  };
+
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: NewReceivableValues) => {
       if (!user?.id) {
@@ -92,17 +178,43 @@ export function NewReceivableDialog({
 
       const clientName = clients.find((c) => c.id === data.client_id)?.name;
 
-      await createReceivable({
-        ...data,
+      const receivable = {
+        branch_id: data.branch_id,
+        client_id: data.client_id,
         name: clientName ?? "Cliente",
         amount: Number(data.amount),
         due_date: data.due_date,
+        description: data.description,
+        status: data.status,
+      };
+
+      if (!data.generate_expense) {
+        await createReceivable(receivable);
+        return;
+      }
+
+      await createReceivableWithExpense({
+        ...receivable,
+        expense: {
+          expenseTypeId: data.expense_type_id,
+          bankAccountId: data.bank_account_id,
+          date: data.expense_date,
+          lbtrFee: computedLBTR > 0 ? computedLBTR : undefined,
+          transferTax: computedTax > 0 ? computedTax : undefined,
+        },
       });
     },
-    onSuccess: () => {
-      toast.success("Cuenta por cobrar registrada");
+    onSuccess: (_result, data) => {
+      toast.success(
+        data.generate_expense ? "Cuenta por cobrar y gasto registrados" : "Cuenta por cobrar registrada",
+      );
       queryClient.invalidateQueries({ queryKey: ["receivables"] });
-      reset({ status: "pendiente", branch_id: branches.length === 1 ? branches[0].id : "", due_date: getTodayDateKey() });
+      if (data.generate_expense) {
+        queryClient.invalidateQueries({ queryKey: ["expenses"] });
+        queryClient.invalidateQueries({ queryKey: ["bankAccounts"] });
+        queryClient.invalidateQueries({ queryKey: ["bankTransactions"] });
+      }
+      resetForm();
       setOpen(false);
     },
     onError: (error: Error) => {
@@ -124,7 +236,7 @@ export function NewReceivableDialog({
           <Button
             variant="default"
             className="w-full rounded-2xl sm:w-auto"
-            onClick={() => reset({ status: "pendiente", branch_id: branches.length === 1 ? branches[0].id : "", due_date: getTodayDateKey() })}
+            onClick={resetForm}
           >
             <PlusCircle className="mr-1" />
             Nueva cuenta por cobrar
@@ -141,8 +253,11 @@ export function NewReceivableDialog({
                 <div className="dashboard-field">
                   <label className="dashboard-field-label">Sucursal</label>
                   <Select
-                    value={watch("branch_id")}
-                    onValueChange={(val) => setValue("branch_id", val, { shouldValidate: true })}
+                    value={branchId}
+                    onValueChange={(val) => {
+                      setValue("branch_id", val, { shouldValidate: true });
+                      setValue("bank_account_id", "", { shouldValidate: true });
+                    }}
                     disabled={isPending}
                   >
                     <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
@@ -217,7 +332,7 @@ export function NewReceivableDialog({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="pendiente">Pendiente</SelectItem>
-                      <SelectItem value="pagado">Pagado</SelectItem>
+                      <SelectItem value="pagado" disabled={generateExpense}>Pagado</SelectItem>
                       <SelectItem value="atrasado">Atrasado</SelectItem>
                     </SelectContent>
                   </Select>
@@ -245,6 +360,147 @@ export function NewReceivableDialog({
               {errors.description && (
                 <p className="dashboard-field-error">{errors.description.message}</p>
               )}
+            </div>
+
+            <div className="dashboard-form-card grid gap-4">
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="receivableGenerateExpense"
+                  className="mt-0.5"
+                  checked={generateExpense}
+                  onCheckedChange={(checked) => toggleGenerateExpense(checked === true)}
+                  disabled={isPending}
+                />
+                <div className="grid gap-1">
+                  <label htmlFor="receivableGenerateExpense" className="cursor-pointer text-sm font-medium">
+                    Generar gasto desde una cuenta
+                  </label>
+                  <p className="dashboard-field-hint">
+                    Para dinero que pagas por el cliente: el monto sale de la cuenta como gasto y queda por cobrar.
+                  </p>
+                </div>
+              </div>
+
+              {generateExpense ? (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="dashboard-field">
+                      <label className="dashboard-field-label">Tipo de gasto</label>
+                      <Select
+                        value={watch("expense_type_id")}
+                        onValueChange={(val) => setValue("expense_type_id", val, { shouldValidate: true })}
+                        disabled={isPending}
+                      >
+                        <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
+                          <SelectValue placeholder="Selecciona un tipo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {expenseTypes.map((type) => (
+                            <SelectItem key={type.id} value={type.id}>
+                              {type.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.expense_type_id && (
+                        <p className="dashboard-field-error">{errors.expense_type_id.message}</p>
+                      )}
+                    </div>
+
+                    <div className="dashboard-field">
+                      <label htmlFor="receivableExpenseDate" className="dashboard-field-label">
+                        Fecha del gasto
+                      </label>
+                      <Input
+                        id="receivableExpenseDate"
+                        type="date"
+                        max={getTodayDateKey()}
+                        className="h-11 w-full rounded-2xl border-input bg-background"
+                        {...register("expense_date")}
+                        disabled={isPending}
+                      />
+                      {errors.expense_date && (
+                        <p className="dashboard-field-error">{errors.expense_date.message}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="dashboard-field">
+                    <label className="dashboard-field-label">Cuenta financiera</label>
+                    <Select
+                      value={selectedAccountId}
+                      onValueChange={(val) => setValue("bank_account_id", val, { shouldValidate: true })}
+                      disabled={isPending || !branchId}
+                    >
+                      <SelectTrigger className="min-h-11 w-full rounded-2xl border-input bg-background">
+                        {selectedAccount ? (
+                          <BankAccountOptionContent account={selectedAccount} />
+                        ) : (
+                          <SelectValue placeholder="Selecciona la cuenta" />
+                        )}
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableAccounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id} className="py-2">
+                            <BankAccountOptionContent account={account} />
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {!branchId ? (
+                      <p className="dashboard-field-hint">Selecciona primero la sucursal.</p>
+                    ) : availableAccounts.length === 0 ? (
+                      <p className="dashboard-field-hint">La sucursal no tiene cuentas activas en DOP.</p>
+                    ) : null}
+                    {errors.bank_account_id && (
+                      <p className="dashboard-field-error">{errors.bank_account_id.message}</p>
+                    )}
+                  </div>
+
+                  {lbtrFeeAmount > 0 || transferTaxPercentage > 0 ? (
+                    <div className="space-y-3">
+                      <p className="dashboard-field-label">Comisiones</p>
+
+                      {lbtrFeeAmount > 0 ? (
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="receivableIncludeLBTR"
+                            checked={includeLBTR}
+                            onCheckedChange={(checked) => setIncludeLBTR(checked === true)}
+                            disabled={isPending}
+                          />
+                          <label htmlFor="receivableIncludeLBTR" className="cursor-pointer text-sm">
+                            Incluir comisión LBTR ({formatMoney(lbtrFeeAmount, "DOP")})
+                          </label>
+                        </div>
+                      ) : null}
+
+                      {transferTaxPercentage > 0 ? (
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="receivableIncludeTransferTax"
+                            checked={includeTransferTax}
+                            onCheckedChange={(checked) => setIncludeTransferTax(checked === true)}
+                            disabled={isPending}
+                          />
+                          <label htmlFor="receivableIncludeTransferTax" className="cursor-pointer text-sm">
+                            Incluir impuesto de transferencia ({transferTaxPercentage}%)
+                          </label>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <BalanceImpact
+                    account={selectedAccount}
+                    lines={[
+                      { label: "Este gasto", amount: -currentAmount },
+                      { label: "Comisión LBTR", amount: -computedLBTR },
+                      { label: `Impuesto (${transferTaxPercentage}%)`, amount: -computedTax },
+                    ]}
+                  />
+                </>
+              ) : null}
             </div>
     </FormDialog>
   );
