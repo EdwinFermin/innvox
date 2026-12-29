@@ -20,6 +20,18 @@ interface CreateReceivableData {
   status: string;
 }
 
+interface CreateReceivableWithExpenseData extends CreateReceivableData {
+  branch_id: string;
+  expense: {
+    expenseTypeId: string;
+    bankAccountId: string;
+    /** YYYY-MM-DD */
+    date: string;
+    lbtrFee?: number;
+    transferTax?: number;
+  };
+}
+
 interface PayReceivableData {
   receivableId: string;
   amount: number;
@@ -54,6 +66,42 @@ export async function createReceivable(data: CreateReceivableData) {
   }
 
   revalidatePath("/dashboard/receivables");
+}
+
+/** Money paid on behalf of a client: records the expense and what the client owes. */
+export async function createReceivableWithExpense(data: CreateReceivableWithExpenseData) {
+  const session = await requireAuth();
+  await assertNotFutureDate(data.expense.date);
+
+  const supabase = await getSupabaseServerClient();
+  const createdBy = await resolveSessionUserId(session, supabase);
+  await assertBranchAccess(session, supabase, data.branch_id);
+  await assertAccountsInBranch(session, supabase, data.branch_id, [data.expense.bankAccountId]);
+
+  const { error } = await supabase.rpc("create_receivable_with_expense", {
+    p_branch_id: data.branch_id,
+    p_client_id: data.client_id,
+    p_name: data.name,
+    p_amount: data.amount,
+    p_due_date: dateOnlyToISOString(data.due_date),
+    p_description: data.description ?? null,
+    p_status: data.status,
+    p_expense_type_id: data.expense.expenseTypeId,
+    p_bank_account_id: data.expense.bankAccountId,
+    p_expense_date: dateOnlyToISOString(data.expense.date),
+    p_created_by: createdBy,
+    p_lbtr_fee: data.expense.lbtrFee ?? 0,
+    p_transfer_tax: data.expense.transferTax ?? 0,
+  });
+
+  if (error) {
+    throw new Error(`Error al crear la cuenta por cobrar con gasto: ${error.message}`);
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/receivables");
+  revalidatePath("/dashboard/transactions/expenses");
+  revalidatePath("/dashboard/bank-accounts");
 }
 
 export async function payReceivable(data: PayReceivableData) {

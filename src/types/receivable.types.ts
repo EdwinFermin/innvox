@@ -10,6 +10,7 @@ export interface Receivable {
   description: string | null;
   status: string;
   source_bank_transaction_id: string | null;
+  source_expense_id: string | null;
   created_at: string;
   created_by: string | null;
 }
